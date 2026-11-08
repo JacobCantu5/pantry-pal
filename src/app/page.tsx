@@ -1,29 +1,22 @@
-// Temporary M0 page: confirms tokens and fonts work. Replaced by the landing page in M1.
-const swatches = [
-  { name: "tomato", className: "bg-tomato" },
-  { name: "sunflower", className: "bg-sunflower" },
-  { name: "mint", className: "bg-mint" },
-  { name: "sky", className: "bg-sky" },
-  { name: "lilac", className: "bg-lilac" },
-];
+import { Features } from "@/components/landing/Features";
+import { Footer } from "@/components/landing/Footer";
+import { GetStarted } from "@/components/landing/GetStarted";
+import { Header } from "@/components/landing/Header";
+import { Hero } from "@/components/landing/Hero";
+import { Testimonials } from "@/components/landing/Testimonials";
 
+// Serenity page pattern: Hero → Features → Testimonials → CTA → Contact
 export default function Home() {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 py-16">
-      <h1 className="font-display text-5xl font-semibold">Pantry Pal</h1>
-      <p className="text-ink-soft">
-        Setup check: fonts, palette and soft shadows.
-      </p>
-      <ul className="grid grid-cols-2 gap-4 sm:grid-cols-5">
-        {swatches.map((s) => (
-          <li
-            key={s.name}
-            className={`${s.className} rounded-blob shadow-soft p-4 text-sm font-medium text-ink`}
-          >
-            {s.name}
-          </li>
-        ))}
-      </ul>
-    </main>
+    <>
+      <Header />
+      <main className="flex-1">
+        <Hero />
+        <Features />
+        <Testimonials />
+        <GetStarted />
+      </main>
+      <Footer />
+    </>
   );
 }
