@@ -30,6 +30,13 @@ async function cachedByCategory(category: string): Promise<MealSummary[]> {
   return d.meals ?? [];
 }
 
+async function cachedByArea(area: string): Promise<MealSummary[]> {
+  "use cache";
+  cacheLife("days");
+  const d = await getJSON<{ meals: MealSummary[] | null }>(`filter.php?a=${encodeURIComponent(area)}`);
+  return d.meals ?? [];
+}
+
 async function cachedLookup(id: string): Promise<RawMeal | null> {
   "use cache";
   cacheLife("weeks");
@@ -63,6 +70,7 @@ const safe = async <T>(p: Promise<T>, fallback: T): Promise<T> => {
 
 export const mealsByIngredient = (i: string) => safe(cachedByIngredient(i), []);
 export const mealsByCategory = (c: string) => safe(cachedByCategory(c), []);
+export const mealsByArea = (a: string) => safe(cachedByArea(a), []);
 export const ingredientNames = () => safe(cachedIngredientNames(), []);
 export const searchMeals = (term: string) => safe(cachedSearch(term), []);
 

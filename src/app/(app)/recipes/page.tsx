@@ -1,23 +1,22 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, Timer } from "lucide-react";
 import { getKitchenItems } from "@/lib/kitchen-items";
 import { recommendForKitchen } from "@/lib/recipe-service";
+import { getSavedExternalIds } from "@/lib/saved-server";
 import { RecipeTiers } from "@/components/recipes/RecipeTiers";
+import { RecipesSkeleton } from "@/components/recipes/RecipesSkeleton";
 
 export const metadata = { title: "Recipes · Pantry Pal" };
 
 export default function RecipesPage() {
   return (
     <>
-      <div>
-        <h1 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl">Recipes</h1>
-        <p className="mt-2 text-ink-soft">
-          Familiar, everyday recipes from around the web, matched to what&rsquo;s in your kitchen. Tap one to
-          open it on its original site.
-        </p>
-      </div>
+      <p className="-mt-2 text-ink-soft">
+        Familiar, everyday recipes from around the web, matched to what&rsquo;s in your kitchen. Tap one to open it
+        on its original site, or star it to save it.
+      </p>
 
       <section aria-labelledby="cook-now" className="flex flex-col gap-4">
         <h2 id="cook-now" className="font-display text-3xl font-semibold">
@@ -28,24 +27,28 @@ export default function RecipesPage() {
         </Suspense>
       </section>
 
-      <Link
-        href="/plan"
-        className="flex items-center justify-between gap-4 rounded-blob bg-lilac/40 p-5 transition duration-200 hover:-translate-y-0.5 hover:shadow-soft"
-      >
-        <span>
-          <span className="block font-display text-2xl font-semibold">Planning the whole week?</span>
-          <span className="block text-sm text-ink">Build a 7-dinner plan by diet goal and budget.</span>
-        </span>
-        <CalendarDays className="size-7 shrink-0" aria-hidden />
-      </Link>
-
-      <p className="text-center text-xs text-ink-soft">
-        Recipe data from{" "}
-        <a href="https://www.themealdb.com" target="_blank" rel="noopener noreferrer" className="underline">
-          TheMealDB
-        </a>
-        . Times, tools and prices are estimates.
-      </p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Link
+          href="/recipes/use-it-up"
+          className="flex items-center justify-between gap-4 rounded-blob bg-tomato/25 p-5 transition duration-200 hover:-translate-y-0.5 hover:shadow-soft"
+        >
+          <span>
+            <span className="block font-display text-2xl font-semibold">Something going bad?</span>
+            <span className="block text-sm text-ink">Search recipes by the ingredients you need to use up.</span>
+          </span>
+          <Timer className="size-7 shrink-0" aria-hidden />
+        </Link>
+        <Link
+          href="/plan"
+          className="flex items-center justify-between gap-4 rounded-blob bg-lilac/40 p-5 transition duration-200 hover:-translate-y-0.5 hover:shadow-soft"
+        >
+          <span>
+            <span className="block font-display text-2xl font-semibold">Planning the whole week?</span>
+            <span className="block text-sm text-ink">Build a 7-dinner plan by diet goal and budget.</span>
+          </span>
+          <CalendarDays className="size-7 shrink-0" aria-hidden />
+        </Link>
+      </div>
     </>
   );
 }
@@ -53,7 +56,7 @@ export default function RecipesPage() {
 async function KitchenRecipes() {
   const { userId, items } = await getKitchenItems();
   if (!userId) redirect("/login");
-  const recipes = await recommendForKitchen(items);
+  const [recipes, savedIds] = await Promise.all([recommendForKitchen(items), getSavedExternalIds()]);
 
   if (recipes.length === 0) {
     return (
@@ -69,24 +72,7 @@ async function KitchenRecipes() {
           Your kitchen is empty, so these are popular picks. Add items in Kitchen to get recipes that use them.
         </p>
       )}
-      <RecipeTiers recipes={recipes} />
+      <RecipeTiers recipes={recipes} savedIds={savedIds} />
     </>
-  );
-}
-
-function RecipesSkeleton() {
-  return (
-    <div className="flex flex-col gap-4" aria-busy="true" aria-label="Finding recipes">
-      <div className="grid grid-cols-3 gap-2">
-        {Array.from({ length: 3 }).map((_, i) => (
-          <div key={i} className="h-14 animate-pulse rounded-2xl bg-ink/5" />
-        ))}
-      </div>
-      <div className="grid gap-5 md:grid-cols-2">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="h-80 animate-pulse rounded-blob bg-ink/5" />
-        ))}
-      </div>
-    </div>
   );
 }

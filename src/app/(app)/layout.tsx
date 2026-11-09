@@ -6,7 +6,7 @@ import { BottomNav } from "@/components/app/BottomNav";
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <>
-      <header className="mx-auto flex w-full max-w-3xl items-center justify-between gap-4 px-4 pt-5 sm:px-6">
+      <header className="mx-auto flex w-full max-w-3xl items-center justify-between gap-4 px-4 pt-5 sm:px-6 print:hidden">
         <Link href="/pantry" className="flex items-center gap-2" aria-label="Pantry Pal — my kitchen">
           <span className="grid size-10 place-items-center rounded-2xl bg-mint shadow-soft">
             <Leaf className="size-5 text-ink" aria-hidden />
@@ -23,7 +23,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           </button>
         </form>
       </header>
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 pt-6 pb-36 sm:px-6">
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 pt-6 pb-36 sm:px-6 print:pb-0">
         {children}
       </main>
       <BottomNav />

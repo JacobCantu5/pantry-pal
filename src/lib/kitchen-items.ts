@@ -12,6 +12,10 @@ export async function getKitchenItems(): Promise<{ userId: string | null; items:
   const { data } = await supabase.from("items").select("name,expires_on").eq("status", "active");
   return {
     userId: user.id,
-    items: (data ?? []).map((i) => ({ name: i.name as string, urgent: bucketOf(i.expires_on as string | null) !== "good" })),
+    items: (data ?? []).map((i) => ({
+      name: i.name as string,
+      expires_on: i.expires_on as string | null,
+      urgent: bucketOf(i.expires_on as string | null) !== "good",
+    })),
   };
 }

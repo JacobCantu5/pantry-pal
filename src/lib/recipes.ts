@@ -53,7 +53,15 @@ export type RecipeMatch = Recipe & {
   diet?: string; // short diet highlight
 };
 
-export type UserItem = { name: string; urgent: boolean };
+export type UserItem = { name: string; urgent: boolean; expires_on?: string | null };
+
+export type Region = "all" | "domestic" | "international";
+/** TheMealDB labels US dishes "United States" (older data used "American"). */
+export const US_AREAS = ["United States", "American"];
+export function regionOf(area: string): Exclude<Region, "all"> | null {
+  if (!area || area === "Unknown") return null;
+  return US_AREAS.includes(area) ? "domestic" : "international";
+}
 
 // ---------- name normalising + matching ----------
 
@@ -236,7 +244,9 @@ export function parseMeal(m: RawMeal, level: 0 | 1 | 2 = 0): Recipe {
 
   const prep = 5 + ingredients.length;
   const cook = cookingMinutes(text);
-  const minutes = Math.max(10, Math.round((prep + cook) / 5) * 5);
+  // Trust a time in the title ("15-minute burgers") over our estimate.
+  const titled = (m.strMeal ?? "").match(/(\d{1,3})[\s-]*min(ute)?s?\b/i);
+  const minutes = titled ? Number(titled[1]) : Math.max(10, Math.round((prep + cook) / 5) * 5);
   const overnight = /\bovernight\b/i.test(text);
 
   const found = TOOLS.filter((t) => t.re.test(text));

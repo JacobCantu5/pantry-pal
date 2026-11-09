@@ -1,13 +1,23 @@
 import Image from "next/image";
 import { Clock, ExternalLink, Moon, PlayCircle, Star, Wrench } from "lucide-react";
-import { TIERS, type RecipeMatch } from "@/lib/recipes";
+import { regionOf, TIERS, type RecipeMatch } from "@/lib/recipes";
 import { AddMissingButton } from "./AddMissingButton";
+import { SaveButton } from "./SaveButton";
 
 const ext = { target: "_blank", rel: "noopener noreferrer" } as const;
 
-export function RecipeCard({ recipe: r, compact = false }: { recipe: RecipeMatch; compact?: boolean }) {
+export function RecipeCard({
+  recipe: r,
+  saved = false,
+  compact = false,
+}: {
+  recipe: RecipeMatch;
+  saved?: boolean;
+  compact?: boolean;
+}) {
   const tier = TIERS.find((t) => t.key === r.tier)!;
   const total = r.have.length + r.missing.length;
+  const region = regionOf(r.area);
 
   return (
     <article className="flex flex-col overflow-hidden rounded-blob bg-card shadow-soft transition duration-200 hover:-translate-y-1 hover:shadow-soft-lg">
@@ -23,13 +33,21 @@ export function RecipeCard({ recipe: r, compact = false }: { recipe: RecipeMatch
           <span className={`${tier.chip} absolute top-3 left-3 rounded-full px-3 py-1 text-xs font-semibold text-ink`}>
             {tier.title}
           </span>
+          <span className="absolute top-2 right-2">
+            <SaveButton recipe={r} initiallySaved={saved} />
+          </span>
         </div>
       )}
 
       <div className="flex flex-1 flex-col gap-3 p-5">
-        <div>
-          <h3 className="font-display text-2xl leading-tight font-semibold">{r.name}</h3>
-          <p className="text-sm text-ink-soft">{[r.area, r.category].filter(Boolean).join(" · ")}</p>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h3 className="font-display text-2xl leading-tight font-semibold">{r.name}</h3>
+            <p className="text-sm text-ink-soft">
+              {[region === "domestic" ? "US" : r.area, r.category].filter(Boolean).join(" · ")}
+            </p>
+          </div>
+          {(compact || !r.thumb) && <SaveButton recipe={r} initiallySaved={saved} />}
         </div>
 
         <ul className="flex flex-wrap gap-1.5 text-xs font-medium" aria-label="Recipe details">
