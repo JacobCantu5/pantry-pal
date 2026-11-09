@@ -34,7 +34,7 @@ export function PantryView({
   const [tab, setTab] = useState<Tab>("all");
   const [sheet, setSheet] = useState<{ mode: "add" } | { mode: "edit"; item: Item } | null>(null);
   const [justAdded, setJustAdded] = useState<number | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ msg: string; action?: { label: string; run: () => void } } | null>(null);
 
   const visible = useMemo(
     () => items.filter((i) => tab === "all" || i.location === tab).sort(sortByExpiry),
@@ -46,9 +46,18 @@ export function PantryView({
     return c;
   }, [items]);
 
-  function flash(msg: string) {
-    setToast(msg);
-    setTimeout(() => setToast(null), 2500);
+  function flash(msg: string, action?: { label: string; run: () => void }) {
+    const t = { msg, action };
+    setToast(t);
+    setTimeout(() => setToast((cur) => (cur === t ? null : cur)), action ? 6000 : 2500);
+  }
+
+  async function addToShopping(item: Item) {
+    setToast(null);
+    const { error } = await supabase
+      .from("shopping_items")
+      .insert({ name: item.name, quantity: item.quantity, unit: item.unit });
+    flash(error ? `Couldn't add to list: ${error.message}` : `${item.name} added to your shopping list`);
   }
 
   async function insert(draft: ItemDraft): Promise<boolean> {
@@ -93,7 +102,10 @@ export function PantryView({
       setItems((prev) => [...prev, item]);
       return flash(`Couldn't update: ${error.message}`);
     }
-    flash(status === "used" ? `Nice — ${item.name} used up` : `${item.name} tossed`);
+    flash(status === "used" ? `${item.name} used up` : `${item.name} tossed`, {
+      label: "Add to list",
+      run: () => addToShopping(item),
+    });
   }
 
   async function remove(item: Item) {
@@ -109,7 +121,7 @@ export function PantryView({
   const tabs: { value: Tab; label: string }[] = [{ value: "all", label: "All" }, ...LOCATIONS];
 
   return (
-    <div className="flex flex-col gap-8 pb-28">
+    <div className="flex flex-col gap-8">
       {/* At-a-glance summary */}
       <ul aria-label="Summary" className="grid grid-cols-3 gap-2 sm:gap-3">
         {BUCKETS.map((b) => (
@@ -195,7 +207,7 @@ export function PantryView({
       <button
         type="button"
         onClick={() => setSheet({ mode: "add" })}
-        className="fixed right-4 bottom-[calc(1.25rem+env(safe-area-inset-bottom))] z-10 inline-flex min-h-14 items-center gap-2 rounded-full bg-tomato px-6 font-semibold text-ink shadow-soft-lg transition duration-200 hover:-translate-y-0.5 sm:right-8"
+        className="fixed right-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-10 inline-flex min-h-14 items-center gap-2 rounded-full bg-tomato px-6 font-semibold text-ink shadow-soft-lg transition duration-200 hover:-translate-y-0.5 sm:right-8"
       >
         <Plus className="size-5" aria-hidden />
         Add item
@@ -227,9 +239,20 @@ export function PantryView({
         )}
       </Sheet>
 
-      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-24 z-20 flex justify-center px-4">
+      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-40 z-20 flex justify-center px-4">
         {toast && (
-          <p className="rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-cream shadow-soft-lg">{toast}</p>
+          <div className="pointer-events-auto flex items-center gap-3 rounded-full bg-ink py-1.5 pr-1.5 pl-5 text-sm font-medium text-cream shadow-soft-lg">
+            <span className="py-1">{toast.msg}</span>
+            {toast.action && (
+              <button
+                type="button"
+                onClick={toast.action.run}
+                className="min-h-9 rounded-full bg-sunflower px-4 font-semibold text-ink"
+              >
+                {toast.action.label}
+              </button>
+            )}
+          </div>
         )}
       </div>
     </div>
