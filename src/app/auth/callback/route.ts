@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
-/** Handles the redirect back from magic-link emails and Google sign-in. */
+/** Handles the redirect back from Google sign-in (OAuth PKCE code exchange). */
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = request.nextUrl;
   const code = searchParams.get("code");
@@ -13,7 +13,10 @@ export async function GET(request: NextRequest) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) return NextResponse.redirect(`${origin}${next}`);
+    console.error("[auth/callback] exchangeCodeForSession failed:", error.message);
+    return NextResponse.redirect(`${origin}/login?error=${encodeURIComponent(error.message)}`);
   }
 
-  return NextResponse.redirect(`${origin}/login?error=auth`);
+  const desc = searchParams.get("error_description") ?? "Sign-in was cancelled or failed.";
+  return NextResponse.redirect(`${origin}/login?error=${encodeURIComponent(desc)}`);
 }
