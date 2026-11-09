@@ -70,6 +70,23 @@ export function freshness(expires_on: string | null, today = todayISO()): Freshn
   return { label: weeks < 9 ? `${weeks} weeks` : "Months", chip: "bg-mint", rank: 2 };
 }
 
+export type Bucket = "today" | "week" | "good";
+
+export const BUCKETS: { key: Bucket; title: string; chip: string; empty: string }[] = [
+  { key: "today", title: "Use it today", chip: "bg-tomato", empty: "Nothing urgent. Nice." },
+  { key: "week", title: "This week", chip: "bg-sunflower", empty: "Nothing expiring this week." },
+  { key: "good", title: "All good", chip: "bg-mint", empty: "Nothing here yet." },
+];
+
+/** Dashboard grouping: expired/today, within 7 days, everything else. */
+export function bucketOf(expires_on: string | null, today = todayISO()): Bucket {
+  if (!expires_on) return "good";
+  const n = daysUntil(expires_on, today);
+  if (n <= 0) return "today";
+  if (n <= 7) return "week";
+  return "good";
+}
+
 /** Soonest-expiring first; undated items last. */
 export function sortByExpiry(a: Item, b: Item): number {
   if (a.expires_on === b.expires_on) return a.name.localeCompare(b.name);

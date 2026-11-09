@@ -1,0 +1,6 @@
+# Minimal Supabase CLI config for this project.
+project_id = "zzfancuwrgchxnnoupkb"
+
+[functions.daily-reminders]
+# Called by pg_cron with an x-cron-secret header instead of a user JWT.
+verify_jwt = false

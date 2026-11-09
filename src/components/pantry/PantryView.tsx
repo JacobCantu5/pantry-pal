@@ -5,8 +5,10 @@ import { Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import {
   addDaysISO,
-  freshness,
+  bucketOf,
+  BUCKETS,
   LOCATIONS,
+  type Bucket,
   sortByExpiry,
   type Item,
   type Location,
@@ -38,7 +40,11 @@ export function PantryView({
     () => items.filter((i) => tab === "all" || i.location === tab).sort(sortByExpiry),
     [items, tab],
   );
-  const urgent = items.filter((i) => freshness(i.expires_on).rank === 0).length;
+  const counts = useMemo(() => {
+    const c: Record<Bucket, number> = { today: 0, week: 0, good: 0 };
+    items.forEach((i) => c[bucketOf(i.expires_on)]++);
+    return c;
+  }, [items]);
 
   function flash(msg: string) {
     setToast(msg);
@@ -104,19 +110,27 @@ export function PantryView({
 
   return (
     <div className="flex flex-col gap-8 pb-28">
+      {/* At-a-glance summary */}
+      <ul aria-label="Summary" className="grid grid-cols-3 gap-2 sm:gap-3">
+        {BUCKETS.map((b) => (
+          <li key={b.key}>
+            <a
+              href={`#bucket-${b.key}`}
+              className={`${b.chip} flex flex-col gap-0.5 rounded-2xl px-3 py-3 text-ink shadow-soft transition duration-200 hover:-translate-y-0.5 hover:shadow-soft-lg sm:px-4`}
+            >
+              <span className="font-display text-3xl leading-none font-semibold sm:text-4xl">{counts[b.key]}</span>
+              <span className="text-xs leading-tight font-medium sm:text-sm">{b.title}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+
       <QuickAdd defaults={defaults} onPick={quickAdd} justAdded={justAdded} />
 
       <section aria-labelledby="list-title" className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 id="list-title" className="font-display text-3xl font-semibold">
-            In your kitchen
-          </h2>
-          {urgent > 0 && (
-            <span className="rounded-full bg-tomato/25 px-3 py-1 text-xs font-semibold">
-              {urgent} to use today
-            </span>
-          )}
-        </div>
+        <h2 id="list-title" className="font-display text-3xl font-semibold">
+          In your kitchen
+        </h2>
 
         <div role="tablist" aria-label="Filter by location" className="flex gap-2 overflow-x-auto pb-1">
           {tabs.map((t) => {
@@ -146,16 +160,32 @@ export function PantryView({
           </div>
         ) : (
           <>
-            <ul className="flex flex-col gap-2.5">
-              {visible.map((item) => (
-                <ItemRow
-                  key={item.id}
-                  item={item}
-                  onOpen={() => setSheet({ mode: "edit", item })}
-                  onFinish={(s) => finish(item, s)}
-                />
-              ))}
-            </ul>
+            {BUCKETS.map((b) => {
+              const group = visible.filter((i) => bucketOf(i.expires_on) === b.key);
+              return (
+                <div key={b.key} id={`bucket-${b.key}`} className="flex scroll-mt-6 flex-col gap-2.5">
+                  <h3 className="flex items-center gap-2 text-sm font-semibold">
+                    <span className={`${b.chip} size-2.5 rounded-full`} aria-hidden />
+                    {b.title}
+                    <span className="rounded-full bg-ink/10 px-2 text-xs">{group.length}</span>
+                  </h3>
+                  {group.length === 0 ? (
+                    <p className="px-1 pb-2 text-sm text-ink-soft">{b.empty}</p>
+                  ) : (
+                    <ul className="flex flex-col gap-2.5">
+                      {group.map((item) => (
+                        <ItemRow
+                          key={item.id}
+                          item={item}
+                          onOpen={() => setSheet({ mode: "edit", item })}
+                          onFinish={(s) => finish(item, s)}
+                        />
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              );
+            })}
             <p className="text-center text-xs text-ink-soft">Tip: swipe an item left to mark it used or tossed.</p>
           </>
         )}
