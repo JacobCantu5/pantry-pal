@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import { ExternalLink, Loader2, Shuffle, Sparkles } from "lucide-react";
 import { DIET_GOALS, TIERS, type DietGoal } from "@/lib/recipes";
 import type { MealPlan } from "@/lib/recipe-service";
@@ -201,8 +202,13 @@ export function MealPlanner() {
               const tier = TIERS.find((t) => t.key === r.tier)!;
               return (
                 <li key={day} className="flex items-center gap-3 rounded-2xl bg-card p-3 shadow-soft">
-                  <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-lilac/40 text-sm font-semibold">
-                    {day}
+                  <span className="relative size-14 shrink-0 overflow-hidden rounded-2xl bg-lilac/40">
+                    {r.thumb && (
+                      <Image src={`${r.thumb}/small`} alt="" fill sizes="56px" className="object-cover" />
+                    )}
+                    <span className="absolute inset-x-0 bottom-0 bg-ink/70 py-0.5 text-center text-[11px] font-semibold text-cream">
+                      {day}
+                    </span>
                   </span>
                   <div className="min-w-0 flex-1">
                     <a
@@ -216,7 +222,8 @@ export function MealPlanner() {
                       <span className="sr-only">(opens in a new tab)</span>
                     </a>
                     <p className="text-xs text-ink-soft">
-                      ≈ {r.minutes} min · {r.diet} · ≈ ${r.toBuy.toFixed(0)} to buy
+                      {r.popular && r.hardToFind.length === 0 && "★ Familiar · "}≈ {r.minutes} min · {r.diet} · ≈ $
+                      {r.toBuy.toFixed(0)} to buy
                       {r.usesExpiring.length > 0 && ` · uses your ${r.usesExpiring.join(", ")}`}
                     </p>
                   </div>

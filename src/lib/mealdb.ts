@@ -37,6 +37,14 @@ async function cachedLookup(id: string): Promise<RawMeal | null> {
   return d.meals?.[0] ?? null;
 }
 
+/** Name search returns full meal details, so no extra lookups are needed. */
+async function cachedSearch(term: string): Promise<RawMeal[]> {
+  "use cache";
+  cacheLife("weeks");
+  const d = await getJSON<{ meals: RawMeal[] | null }>(`search.php?s=${encodeURIComponent(term)}`);
+  return d.meals ?? [];
+}
+
 async function cachedIngredientNames(): Promise<string[]> {
   "use cache";
   cacheLife("weeks");
@@ -56,6 +64,7 @@ const safe = async <T>(p: Promise<T>, fallback: T): Promise<T> => {
 export const mealsByIngredient = (i: string) => safe(cachedByIngredient(i), []);
 export const mealsByCategory = (c: string) => safe(cachedByCategory(c), []);
 export const ingredientNames = () => safe(cachedIngredientNames(), []);
+export const searchMeals = (term: string) => safe(cachedSearch(term), []);
 
 /** Look up full meal details with limited concurrency. */
 export async function lookupMany(ids: string[], concurrency = 8): Promise<RawMeal[]> {

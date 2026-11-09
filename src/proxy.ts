@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 /** Routes that require a signed-in user. Add new app sections here. */
-const PROTECTED = ["/pantry", "/shopping", "/recipes", "/settings"];
+const PROTECTED = ["/pantry", "/shopping", "/recipes", "/plan", "/settings"];
 
 /**
  * Refreshes the Supabase auth session on each request and

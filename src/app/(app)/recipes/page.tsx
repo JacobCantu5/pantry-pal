@@ -1,9 +1,10 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
+import { CalendarDays } from "lucide-react";
 import { getKitchenItems } from "@/lib/kitchen-items";
 import { recommendForKitchen } from "@/lib/recipe-service";
 import { RecipeTiers } from "@/components/recipes/RecipeTiers";
-import { MealPlanner } from "@/components/recipes/MealPlanner";
 
 export const metadata = { title: "Recipes · Pantry Pal" };
 
@@ -13,8 +14,8 @@ export default function RecipesPage() {
       <div>
         <h1 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl">Recipes</h1>
         <p className="mt-2 text-ink-soft">
-          Real recipes from around the web, matched to what&rsquo;s in your kitchen. Tap one to open it on its
-          original site.
+          Familiar, everyday recipes from around the web, matched to what&rsquo;s in your kitchen. Tap one to
+          open it on its original site.
         </p>
       </div>
 
@@ -27,18 +28,16 @@ export default function RecipesPage() {
         </Suspense>
       </section>
 
-      <section aria-labelledby="week-plan" className="mt-6 flex flex-col gap-4">
-        <div>
-          <h2 id="week-plan" className="font-display text-3xl font-semibold">
-            Weekly meal plan
-          </h2>
-          <p className="mt-1 text-ink-soft">
-            Pick a diet goal and budget for a week of dinner ideas. Each one links out to the full recipe, and you
-            can send the shopping straight to your list.
-          </p>
-        </div>
-        <MealPlanner />
-      </section>
+      <Link
+        href="/plan"
+        className="flex items-center justify-between gap-4 rounded-blob bg-lilac/40 p-5 transition duration-200 hover:-translate-y-0.5 hover:shadow-soft"
+      >
+        <span>
+          <span className="block font-display text-2xl font-semibold">Planning the whole week?</span>
+          <span className="block text-sm text-ink">Build a 7-dinner plan by diet goal and budget.</span>
+        </span>
+        <CalendarDays className="size-7 shrink-0" aria-hidden />
+      </Link>
 
       <p className="text-center text-xs text-ink-soft">
         Recipe data from{" "}

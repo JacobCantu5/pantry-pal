@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { Clock, ExternalLink, Moon, PlayCircle, Wrench } from "lucide-react";
+import { Clock, ExternalLink, Moon, PlayCircle, Star, Wrench } from "lucide-react";
 import { TIERS, type RecipeMatch } from "@/lib/recipes";
 import { AddMissingButton } from "./AddMissingButton";
 
@@ -33,6 +33,12 @@ export function RecipeCard({ recipe: r, compact = false }: { recipe: RecipeMatch
         </div>
 
         <ul className="flex flex-wrap gap-1.5 text-xs font-medium" aria-label="Recipe details">
+          {r.popular && r.hardToFind.length === 0 && (
+            <li className="inline-flex items-center gap-1 rounded-full bg-mint/50 px-2.5 py-1">
+              <Star className="size-3.5" aria-hidden />
+              Familiar favorite
+            </li>
+          )}
           <li className="inline-flex items-center gap-1 rounded-full bg-cream px-2.5 py-1">
             <Clock className="size-3.5" aria-hidden />≈ {r.minutes} min
           </li>
@@ -53,6 +59,13 @@ export function RecipeCard({ recipe: r, compact = false }: { recipe: RecipeMatch
           )}
           {compact && <li className={`${tier.chip} rounded-full px-2.5 py-1`}>{tier.title}</li>}
         </ul>
+
+        {(r.hardToFind.length > 0 || r.hardSteps.length > 0) && (
+          <p className="rounded-2xl bg-sunflower/30 px-3 py-2 text-xs text-ink">
+            {r.hardToFind.length > 0 && <>Specialty items: {r.hardToFind.join(", ")}. </>}
+            {r.hardSteps.length > 0 && <>Involves: {r.hardSteps.join(", ").toLowerCase()}.</>}
+          </p>
+        )}
 
         {total > 0 && (
           <div className="text-sm">

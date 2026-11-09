@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CookingPot, ListChecks, Refrigerator, type LucideIcon } from "lucide-react";
+import { CalendarDays, CookingPot, ListChecks, Refrigerator, type LucideIcon } from "lucide-react";
 
 const tabs: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/pantry", label: "Kitchen", icon: Refrigerator },
   { href: "/recipes", label: "Recipes", icon: CookingPot },
+  { href: "/plan", label: "Meal plan", icon: CalendarDays },
   { href: "/shopping", label: "Shopping", icon: ListChecks },
 ];
 

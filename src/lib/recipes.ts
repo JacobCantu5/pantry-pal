@@ -39,6 +39,10 @@ export type Recipe = {
   specialTools: string[];
   steps: number;
   tier: Tier;
+  popular: boolean; // a well-known, everyday dish
+  hardToFind: string[]; // specialty ingredients most stores don't stock
+  hardSteps: string[]; // involved techniques (deep-frying, proving dough…)
+  familiarity: number; // 0–10, higher = more familiar and easier to shop for
 };
 
 export type RecipeMatch = Recipe & {
@@ -157,7 +161,65 @@ const TOOLS: { label: string; re: RegExp; special: boolean }[] = [
   { label: "BBQ", re: /\b(barbecue|bbq)\b/i, special: true },
 ];
 
-export function parseMeal(m: RawMeal): Recipe {
+// ---------- familiarity: popular dishes, easy-to-find ingredients, simple techniques ----------
+
+/** Well-known everyday dishes. A recipe named after one of these is a "familiar favorite". */
+const CORE_DISHES = [
+  "Lasagne", "Lasagna", "Bolognese", "Carbonara", "Alfredo", "Mac and Cheese", "Macaroni Cheese", "Meatballs",
+  "Pizza", "Spaghetti", "Chicken Curry", "Tikka Masala", "Butter Chicken", "Chilli con Carne", "Chili", "Taco",
+  "Burrito", "Fajita", "Enchilada", "Quesadilla", "Burger", "Fried Rice", "Stir Fry", "Stir-fry", "Teriyaki",
+  "Kung Pao", "Sweet and Sour", "Pad Thai", "Shepherd", "Cottage Pie", "Fish Pie", "Fish and Chips",
+  "Roast Chicken", "Beef Stew", "Chicken Stew", "Chowder", "Pork Chop", "Ribs", "Wings", "Pancakes",
+  "Omelette", "French Toast", "Risotto", "Pot Pie", "Jambalaya", "Gumbo", "Chicken Parm", "Fish Tacos",
+  "Chicken Noodle Soup", "Tomato Soup", "Caesar", "Grilled Cheese", "Club Sandwich", "Steak", "Salmon",
+];
+/** Broad searches that widen the pool (only lightly favored). */
+const BROAD_TERMS = ["Chilli", "Noodle", "Soup", "Casserole", "Sandwich", "Breakfast", "Salad", "Curry", "Pasta", "Pie"];
+
+export const POPULAR_TERMS = [...new Set([...CORE_DISHES, ...BROAD_TERMS])];
+
+/** 2 = named after a core everyday dish, 1 = found via a broad search, 0 = neither. */
+export function popularityLevel(name: string, fallback: 0 | 1): 0 | 1 | 2 {
+  const n = name.toLowerCase();
+  return CORE_DISHES.some((d) => n.includes(d.toLowerCase())) ? 2 : fallback;
+}
+
+/** Specialty ingredients that are hard to find in a typical US grocery store. */
+const HARD_TO_FIND = /\b(sumac|za'?atar|saffron|asafoetida|hing|galangal|kaffir|makrut|fenugreek|methi|dashi|bonito|kombu|gochugaru|tamarind|pomegranate molasses|shrimp paste|belacan|palm sugar|jaggery|ras el hanout|berbere|juniper|curry leaves|nigella|kalonji|black cardamom|pandan|shaoxing|doubanjiang|chinese black vinegar|sichuan pepper|preserved lemon|rose ?water|orange blossom|duck fat|goose fat|suet|black treacle|treacle|mixed spice|kecap manis|ajwain|amchur|mace|dried lime|urfa|aleppo|piment d'espelette|wakame|labneh|quail|rabbit|venison|oxtail|tripe|octopus|monkfish|bacalao|salt cod|morcilla|guanciale|lardo|taleggio|cavolo nero|celeriac|kohlrabi|samphire|sorrel|chervil|lovage|summer savory|liège syrup|stroop)\b|\b(lamb |pork |ox )?kidneys?\b(?! beans?)/i;
+
+/** Involved techniques that make a recipe harder for everyday cooks. */
+const HARD_PROCESSES: { label: string; re: RegExp }[] = [
+  { label: "Deep-frying", re: /\bdeep[- ]?fr(y|ied|ying)\b|\bdeep[- ]fat\b|\bhot oil.{0,20}(180|350)/i },
+  { label: "Proving dough", re: /\b(prove|proof|rise)\b.{0,40}\b(dough|until doubled|doubled in size)/i },
+  { label: "Kneading", re: /\bknead/i },
+  { label: "Overnight marinade", re: /\bmarinate\b.{0,40}\bovernight\b|\bovernight\b.{0,40}\bmarinate/i },
+  { label: "Homemade pastry", re: /\b(make|making) (the )?(pastry|dough)\b|\brub (the )?butter into\b/i },
+  { label: "Blind baking", re: /\bblind[- ]bake/i },
+  { label: "Confit", re: /\bconfit\b/i },
+  { label: "Flambé", re: /\bflamb/i },
+  { label: "Tempering", re: /\btemper(ing)? (the )?(chocolate|eggs?|spices)\b/i },
+  { label: "Smoking/curing", re: /\b(smoke|smoking|cure|curing)\b.{0,30}\b(meat|fish|salmon|pork|hours)\b/i },
+  { label: "Homemade stock", re: /\bmake (the|a|your own) stock\b|\bfor the stock\b/i },
+];
+
+/** Organ meats and regional specialties that are less common in US home kitchens. */
+const NICHE_NAME = /\b(bitterballen|snert|haggis|kidney|liver|tripe|liège|pierogi+|stamppot|kedgeree|black pudding|brawn|faggots|jellied|blood|offal|sweetbread)\b/i;
+const REGIONAL_NAME = /\b(belgian|dutch|croatian|tunisian|kenyan|malaysian|polish|portuguese|russian|ukrainian|egyptian|moroccan|algerian|filipino|syrian|slovakian|norwegian|uruguayan|venezuelan|scotch)\b/i;
+
+/** Familiarity 0–10: popular dish, easy-to-find ingredients, simple techniques. */
+function familiarityScore(r: Recipe, level: 0 | 1 | 2): number {
+  let f = 5 + level * 1.75;
+  f -= r.hardToFind.length * 1.75;
+  f -= r.hardSteps.length;
+  if (/\(.+\)/.test(r.name)) f -= 1; // translated titles are usually niche dishes
+  if (NICHE_NAME.test(r.name)) f -= 2;
+  if (REGIONAL_NAME.test(r.name)) f -= 1;
+  if (r.ingredients.length > 14) f -= 1;
+  if (r.ingredients.length <= 8) f += 0.5;
+  return Math.max(0, Math.min(10, Math.round(f * 10) / 10));
+}
+
+export function parseMeal(m: RawMeal, level: 0 | 1 | 2 = 0): Recipe {
   const ingredients: Ingredient[] = [];
   for (let i = 1; i <= 20; i++) {
     const name = (m[`strIngredient${i}`] ?? "").trim();
@@ -181,9 +243,13 @@ export function parseMeal(m: RawMeal): Recipe {
   const tools = found.map((t) => t.label);
   const specialTools = found.filter((t) => t.special).map((t) => t.label);
 
-  // Difficulty score: time + specialty tools + size of the recipe.
+  const hardToFind = [...new Set(ingredients.map((i) => i.name).filter((n) => HARD_TO_FIND.test(n)))];
+  const hardSteps = HARD_PROCESSES.filter((p) => p.re.test(text)).map((p) => p.label);
+
+  // Difficulty score: time + specialty tools + involved techniques + size of the recipe.
   let score = minutes <= 40 ? 0 : minutes <= 75 ? 1 : minutes <= 120 ? 2 : 3;
   score += Math.min(specialTools.length, 2);
+  score += Math.min(hardSteps.length, 2);
   if (ingredients.length > 14) score += 1;
   if (steps > 12) score += 1;
   if (overnight) score += 1;
@@ -191,7 +257,7 @@ export function parseMeal(m: RawMeal): Recipe {
 
   const id = m.idMeal ?? "";
   const mealdbUrl = `https://www.themealdb.com/meal/${id}`;
-  return {
+  const base: Recipe = {
     id,
     name: m.strMeal ?? "Recipe",
     thumb: m.strMealThumb ?? "",
@@ -207,7 +273,12 @@ export function parseMeal(m: RawMeal): Recipe {
     specialTools,
     steps,
     tier,
+    popular: level === 2,
+    hardToFind,
+    hardSteps,
+    familiarity: 0,
   };
+  return { ...base, familiarity: familiarityScore(base, level) };
 }
 
 // ---------- cost estimate (rough, US grocery prices) ----------
