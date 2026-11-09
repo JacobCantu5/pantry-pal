@@ -23,15 +23,22 @@ export const DIET_GOALS: { key: DietGoal; label: string; note: string }[] = [
 
 export type Ingredient = { name: string; measure: string };
 
+export type Provider = "mealdb" | "spoonacular";
+
 export type Recipe = {
-  id: string;
+  id: string; // TheMealDB id, or "sp-<id>" for Spoonacular
+  provider: Provider;
   name: string;
   thumb: string;
   category: string;
   area: string;
-  url: string; // original source site, or TheMealDB page if none
-  mealdbUrl: string;
+  url: string; // original source site
+  mealdbUrl: string; // backup page (TheMealDB or Spoonacular)
+  sourceName: string | null; // e.g. "Foodista", "BBC Good Food"
   youtube: string | null;
+  likes: number; // popularity signal (Spoonacular likes; 0 for TheMealDB)
+  perServing: number | null; // real price per serving in $ (Spoonacular)
+  servings: number | null;
   ingredients: Ingredient[];
   minutes: number;
   overnight: boolean;
@@ -56,11 +63,21 @@ export type RecipeMatch = Recipe & {
 export type UserItem = { name: string; urgent: boolean; expires_on?: string | null };
 
 export type Region = "all" | "domestic" | "international";
-/** TheMealDB labels US dishes "United States" (older data used "American"). */
-export const US_AREAS = ["United States", "American"];
+/** TheMealDB labels US dishes "United States"; Spoonacular uses American / Southern / Cajun. */
+export const US_AREAS = ["United States", "American", "Southern", "Cajun"];
 export function regionOf(area: string): Exclude<Region, "all"> | null {
   if (!area || area === "Unknown") return null;
   return US_AREAS.includes(area) ? "domestic" : "international";
+}
+
+/** Resize a recipe photo URL for either provider. */
+export function imageUrl(thumb: string, size: "small" | "medium" | "large"): string {
+  if (!thumb) return "";
+  if (thumb.includes("spoonacular.com")) {
+    const dims = { small: "240x150", medium: "556x370", large: "636x393" }[size];
+    return thumb.replace(/-\d+x\d+(\.\w+)$/, `-${dims}$1`);
+  }
+  return `${thumb}/${size}`;
 }
 
 // ---------- name normalising + matching ----------
@@ -227,56 +244,55 @@ function familiarityScore(r: Recipe, level: 0 | 1 | 2): number {
   return Math.max(0, Math.min(10, Math.round(f * 10) / 10));
 }
 
-export function parseMeal(m: RawMeal, level: 0 | 1 | 2 = 0): Recipe {
-  const ingredients: Ingredient[] = [];
-  for (let i = 1; i <= 20; i++) {
-    const name = (m[`strIngredient${i}`] ?? "").trim();
-    if (name) ingredients.push({ name, measure: (m[`strMeasure${i}`] ?? "").trim() });
-  }
-  const text = m.strInstructions ?? "";
-  // Steps = paragraphs/lines; if the recipe is one big paragraph, ~2 sentences per step.
+/** Count steps from free text: paragraphs/lines, or ~2 sentences per step for one big paragraph. */
+export function countSteps(text: string): number {
   const lines = text
     .split(/\r?\n+/)
     .map((s) => s.trim())
     .filter((s) => s.length > 3 && !/^step\s*\d+[:.]?$/i.test(s));
   const sentences = text.split(/(?<=[.!])\s+(?=[A-Z])/).filter((s) => s.trim().length > 3).length;
-  const steps = lines.length > 1 ? lines.length : Math.max(1, Math.ceil(sentences / 2));
+  return lines.length > 1 ? lines.length : Math.max(1, Math.ceil(sentences / 2));
+}
 
-  const prep = 5 + ingredients.length;
-  const cook = cookingMinutes(text);
-  // Trust a time in the title ("15-minute burgers") over our estimate.
-  const titled = (m.strMeal ?? "").match(/(\d{1,3})[\s-]*min(ute)?s?\b/i);
-  const minutes = titled ? Number(titled[1]) : Math.max(10, Math.round((prep + cook) / 5) * 5);
+type BuildInput = Omit<
+  Recipe,
+  "minutes" | "overnight" | "tools" | "specialTools" | "steps" | "tier" | "popular" | "hardToFind" | "hardSteps" | "familiarity"
+> & {
+  instructions: string;
+  equipment?: string[]; // explicit equipment list when the source provides one
+  minutes?: number | null; // real total time when the source provides one
+  steps?: number | null;
+  level: 0 | 1 | 2;
+};
+
+/** Shared analysis for any provider: tools, techniques, difficulty tier and familiarity. */
+export function buildRecipe(input: BuildInput): Recipe {
+  const { instructions: text, equipment = [], level, minutes: realMinutes, steps: realSteps, ...rest } = input;
+  const steps = realSteps ?? countSteps(text);
+  // Trust a time in the title ("15-minute burgers"), then the source's time, then our estimate.
+  const titled = rest.name.match(/(\d{1,3})[\s-]*min(ute)?s?\b/i);
+  const estimated = Math.max(10, Math.round((5 + rest.ingredients.length + cookingMinutes(text)) / 5) * 5);
+  const minutes = titled ? Number(titled[1]) : realMinutes && realMinutes > 0 ? realMinutes : estimated;
   const overnight = /\bovernight\b/i.test(text);
 
-  const found = TOOLS.filter((t) => t.re.test(text));
+  const toolText = `${text}\n${equipment.join("\n")}`;
+  const found = TOOLS.filter((t) => t.re.test(toolText));
   const tools = found.map((t) => t.label);
   const specialTools = found.filter((t) => t.special).map((t) => t.label);
-
-  const hardToFind = [...new Set(ingredients.map((i) => i.name).filter((n) => HARD_TO_FIND.test(n)))];
+  const hardToFind = [...new Set(rest.ingredients.map((i) => i.name).filter((n) => HARD_TO_FIND.test(n)))];
   const hardSteps = HARD_PROCESSES.filter((p) => p.re.test(text)).map((p) => p.label);
 
   // Difficulty score: time + specialty tools + involved techniques + size of the recipe.
   let score = minutes <= 40 ? 0 : minutes <= 75 ? 1 : minutes <= 120 ? 2 : 3;
   score += Math.min(specialTools.length, 2);
   score += Math.min(hardSteps.length, 2);
-  if (ingredients.length > 14) score += 1;
+  if (rest.ingredients.length > 14) score += 1;
   if (steps > 12) score += 1;
   if (overnight) score += 1;
   const tier: Tier = score <= 1 ? "basic" : score === 2 ? "medium" : "difficult";
 
-  const id = m.idMeal ?? "";
-  const mealdbUrl = `https://www.themealdb.com/meal/${id}`;
   const base: Recipe = {
-    id,
-    name: m.strMeal ?? "Recipe",
-    thumb: m.strMealThumb ?? "",
-    category: m.strCategory ?? "",
-    area: m.strArea ?? "",
-    url: m.strSource?.startsWith("http") ? m.strSource : mealdbUrl,
-    mealdbUrl,
-    youtube: m.strYoutube?.startsWith("http") ? m.strYoutube : null,
-    ingredients,
+    ...rest,
     minutes,
     overnight,
     tools,
@@ -289,6 +305,34 @@ export function parseMeal(m: RawMeal, level: 0 | 1 | 2 = 0): Recipe {
     familiarity: 0,
   };
   return { ...base, familiarity: familiarityScore(base, level) };
+}
+
+export function parseMeal(m: RawMeal, level: 0 | 1 | 2 = 0): Recipe {
+  const ingredients: Ingredient[] = [];
+  for (let i = 1; i <= 20; i++) {
+    const name = (m[`strIngredient${i}`] ?? "").trim();
+    if (name) ingredients.push({ name, measure: (m[`strMeasure${i}`] ?? "").trim() });
+  }
+  const id = m.idMeal ?? "";
+  const mealdbUrl = `https://www.themealdb.com/meal/${id}`;
+  return buildRecipe({
+    id,
+    provider: "mealdb",
+    name: m.strMeal ?? "Recipe",
+    thumb: m.strMealThumb ?? "",
+    category: m.strCategory ?? "",
+    area: m.strArea ?? "",
+    url: m.strSource?.startsWith("http") ? m.strSource : mealdbUrl,
+    mealdbUrl,
+    sourceName: null,
+    youtube: m.strYoutube?.startsWith("http") ? m.strYoutube : null,
+    likes: 0,
+    perServing: null,
+    servings: null,
+    ingredients,
+    instructions: m.strInstructions ?? "",
+    level,
+  });
 }
 
 // ---------- cost estimate (rough, US grocery prices) ----------
@@ -359,7 +403,13 @@ export function matchToKitchen(r: Recipe, items: UserItem[]): RecipeMatch {
       missing.push(ing.name);
     }
   }
-  const toBuy = Math.round(missing.reduce((s, n) => s + priceOf(n), 0) * 100) / 100;
+  // Real price data (Spoonacular): whole-recipe cost × share of ingredients you're missing.
+  // Otherwise fall back to rough per-ingredient estimates.
+  const counted = have.length + missing.length;
+  const toBuy =
+    r.perServing && r.servings && counted
+      ? Math.round(r.perServing * r.servings * (missing.length / counted) * 100) / 100
+      : Math.round(missing.reduce((s, n) => s + priceOf(n), 0) * 100) / 100;
   return { ...r, have, missing, usesExpiring: [...usesExpiring], toBuy };
 }
 

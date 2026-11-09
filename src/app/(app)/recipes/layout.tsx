@@ -7,11 +7,15 @@ export default function RecipesLayout({ children }: LayoutProps<"/recipes">) {
       <RecipesNav />
       {children}
       <p className="text-center text-xs text-ink-soft print:hidden">
-        Recipe data from{" "}
+        Recipes powered by{" "}
+        <a href="https://spoonacular.com/food-api" target="_blank" rel="noopener noreferrer" className="underline">
+          spoonacular
+        </a>{" "}
+        and{" "}
         <a href="https://www.themealdb.com" target="_blank" rel="noopener noreferrer" className="underline">
           TheMealDB
         </a>
-        . Times, tools and prices are estimates.
+        , linking to the original sites. Prices and difficulty are estimates.
       </p>
     </>
   );

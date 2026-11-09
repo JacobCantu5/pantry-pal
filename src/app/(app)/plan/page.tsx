@@ -14,11 +14,15 @@ export default function PlanPage() {
       </div>
       <MealPlanner />
       <p className="text-center text-xs text-ink-soft">
-        Recipe data from{" "}
+        Recipes powered by{" "}
+        <a href="https://spoonacular.com/food-api" target="_blank" rel="noopener noreferrer" className="underline">
+          spoonacular
+        </a>{" "}
+        and{" "}
         <a href="https://www.themealdb.com" target="_blank" rel="noopener noreferrer" className="underline">
           TheMealDB
         </a>
-        . Diet fit, times and prices are estimates from each recipe&rsquo;s ingredients.
+        . Prices are estimates.
       </p>
     </>
   );

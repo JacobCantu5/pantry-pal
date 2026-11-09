@@ -18,7 +18,7 @@ export function SaveButton({ recipe, initiallySaved }: { recipe: Recipe; initial
     setSaved(next); // optimistic
     const { error } = next
       ? await supabase.from("saved_recipes").upsert(snapshotOf(recipe), { onConflict: "user_id,external_id", ignoreDuplicates: true })
-      : await supabase.from("saved_recipes").delete().eq("source", "mealdb").eq("external_id", recipe.id);
+      : await supabase.from("saved_recipes").delete().eq("source", recipe.provider).eq("external_id", recipe.id);
     if (error) setSaved(!next);
     setBusy(false);
   }

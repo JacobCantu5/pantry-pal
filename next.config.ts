@@ -5,7 +5,10 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   images: {
-    remotePatterns: [{ protocol: "https", hostname: "www.themealdb.com", pathname: "/images/**" }],
+    remotePatterns: [
+      { protocol: "https", hostname: "www.themealdb.com", pathname: "/images/**" },
+      { protocol: "https", hostname: "img.spoonacular.com", pathname: "/recipes/**" },
+    ],
   },
   turbopack: {
     rules: {

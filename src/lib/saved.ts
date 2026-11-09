@@ -2,7 +2,7 @@ import type { Ingredient, Recipe, Tier } from "./recipes";
 
 export type SavedRecipe = {
   id: string;
-  source: "mealdb" | "custom";
+  source: "mealdb" | "spoonacular" | "custom";
   external_id: string | null;
   title: string;
   image_url: string | null;
@@ -24,10 +24,10 @@ export const SAVED_COLUMNS =
 
 export type SavedDraft = Omit<SavedRecipe, "id" | "created_at" | "updated_at">;
 
-/** Snapshot of a TheMealDB recipe so saved recipes still work if the source changes. */
+/** Snapshot of an online recipe so saved recipes still work if the source changes. */
 export function snapshotOf(r: Recipe, instructions: string | null = null): SavedDraft {
   return {
-    source: "mealdb",
+    source: r.provider,
     external_id: r.id,
     title: r.name.slice(0, 120),
     image_url: r.thumb || null,

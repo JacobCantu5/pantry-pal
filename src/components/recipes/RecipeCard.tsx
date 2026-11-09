@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { Clock, ExternalLink, Moon, PlayCircle, Star, Wrench } from "lucide-react";
-import { regionOf, TIERS, type RecipeMatch } from "@/lib/recipes";
+import { imageUrl, regionOf, TIERS, type RecipeMatch } from "@/lib/recipes";
 import { AddMissingButton } from "./AddMissingButton";
 import { SaveButton } from "./SaveButton";
 
@@ -24,7 +24,7 @@ export function RecipeCard({
       {!compact && r.thumb && (
         <div className="relative aspect-[16/10] bg-ink/5">
           <Image
-            src={`${r.thumb}/medium`}
+            src={imageUrl(r.thumb, "medium")}
             alt=""
             fill
             sizes="(min-width: 768px) 360px, 100vw"
@@ -44,7 +44,14 @@ export function RecipeCard({
           <div>
             <h3 className="font-display text-2xl leading-tight font-semibold">{r.name}</h3>
             <p className="text-sm text-ink-soft">
-              {[region === "domestic" ? "US" : r.area, r.category].filter(Boolean).join(" · ")}
+              {[
+                region === "domestic" ? "US" : r.area,
+                r.provider === "mealdb" ? r.category : null,
+                r.sourceName ? `from ${r.sourceName}` : null,
+                r.likes >= 10 ? `♥ ${r.likes >= 1000 ? `${(r.likes / 1000).toFixed(1)}k` : r.likes}` : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             </p>
           </div>
           {(compact || !r.thumb) && <SaveButton recipe={r} initiallySaved={saved} />}
@@ -58,7 +65,9 @@ export function RecipeCard({
             </li>
           )}
           <li className="inline-flex items-center gap-1 rounded-full bg-cream px-2.5 py-1">
-            <Clock className="size-3.5" aria-hidden />≈ {r.minutes} min
+            <Clock className="size-3.5" aria-hidden />
+            {r.provider === "mealdb" ? "≈ " : ""}
+            {r.minutes} min
           </li>
           {r.overnight && (
             <li className="inline-flex items-center gap-1 rounded-full bg-lilac/40 px-2.5 py-1">
@@ -130,7 +139,7 @@ export function RecipeCard({
         </div>
         {r.url !== r.mealdbUrl && (
           <a {...ext} href={r.mealdbUrl} className="text-xs text-ink-soft underline underline-offset-4">
-            Backup copy on TheMealDB
+            {r.provider === "spoonacular" ? "Also on Spoonacular" : "Backup copy on TheMealDB"}
           </a>
         )}
       </div>

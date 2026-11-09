@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { ExternalLink, Loader2, Shuffle, Sparkles } from "lucide-react";
-import { DIET_GOALS, TIERS, type DietGoal } from "@/lib/recipes";
+import { DIET_GOALS, imageUrl, TIERS, type DietGoal } from "@/lib/recipes";
 import type { MealPlan } from "@/lib/recipe-service";
 import { AddMissingButton } from "./AddMissingButton";
 
@@ -204,7 +204,7 @@ export function MealPlanner() {
                 <li key={day} className="flex items-center gap-3 rounded-2xl bg-card p-3 shadow-soft">
                   <span className="relative size-14 shrink-0 overflow-hidden rounded-2xl bg-lilac/40">
                     {r.thumb && (
-                      <Image src={`${r.thumb}/small`} alt="" fill sizes="56px" className="object-cover" />
+                      <Image src={imageUrl(r.thumb, "small")} alt="" fill sizes="56px" className="object-cover" />
                     )}
                     <span className="absolute inset-x-0 bottom-0 bg-ink/70 py-0.5 text-center text-[11px] font-semibold text-cream">
                       {day}

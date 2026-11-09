@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Clock, Download, ExternalLink, Pencil, Printer, Trash, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { TIERS } from "@/lib/recipes";
+import { imageUrl, TIERS } from "@/lib/recipes";
 import { downloadText, fileSlug, recipeToText, type SavedRecipe } from "@/lib/saved";
 import { AddMissingButton } from "./AddMissingButton";
 import { RecipeForm } from "./RecipeForm";
@@ -61,7 +61,7 @@ export function SavedDetail({ recipe: initial, missing }: { recipe: SavedRecipe;
       <div className="overflow-hidden rounded-blob bg-card shadow-soft print:shadow-none">
         {recipe.image_url && (
           <div className="relative aspect-[16/8] bg-ink/5 print:hidden">
-            <Image src={`${recipe.image_url}/large`} alt="" fill sizes="(min-width: 768px) 720px, 100vw" className="object-cover" />
+            <Image src={imageUrl(recipe.image_url, "large")} alt="" fill sizes="(min-width: 768px) 720px, 100vw" className="object-cover" />
           </div>
         )}
         <div className="flex flex-col gap-4 p-5 sm:p-6">

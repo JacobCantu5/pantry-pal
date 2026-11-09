@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { lookupMany } from "@/lib/mealdb";
+import { instructionsFor } from "@/lib/spoonacular";
 import { getKitchenItems } from "@/lib/kitchen-items";
 import { isStaple, itemMatches } from "@/lib/recipes";
 import { SAVED_COLUMNS, type SavedRecipe } from "@/lib/saved";
@@ -31,10 +32,14 @@ async function Detail({ params }: { params: PageProps<"/recipes/saved/[id]">["pa
   if (!data) notFound();
   const recipe = data as SavedRecipe;
 
-  // Starred TheMealDB recipes: pull full instructions (cached) for reading/downloading.
-  if (recipe.source === "mealdb" && recipe.external_id && !recipe.instructions) {
-    const [raw] = await lookupMany([recipe.external_id]);
-    if (raw?.strInstructions) recipe.instructions = raw.strInstructions;
+  // Starred online recipes: pull full instructions (cached) for reading/downloading.
+  if (recipe.external_id && !recipe.instructions) {
+    if (recipe.source === "mealdb") {
+      const [raw] = await lookupMany([recipe.external_id]);
+      if (raw?.strInstructions) recipe.instructions = raw.strInstructions;
+    } else if (recipe.source === "spoonacular") {
+      recipe.instructions = await instructionsFor(recipe.external_id);
+    }
   }
 
   const { items } = await getKitchenItems();

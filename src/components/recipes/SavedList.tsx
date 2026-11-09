@@ -4,7 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Clock, Download, ExternalLink, NotebookPen, PenLine, Plus, Star } from "lucide-react";
-import { TIERS } from "@/lib/recipes";
+import { imageUrl, TIERS } from "@/lib/recipes";
 import { downloadText, recipeToText, type SavedRecipe } from "@/lib/saved";
 
 type Filter = "all" | "mealdb" | "custom";
@@ -87,7 +87,7 @@ export function SavedList({ initial }: { initial: SavedRecipe[] }) {
                 >
                   <span className="relative grid size-24 shrink-0 place-items-center overflow-hidden rounded-2xl bg-lilac/40">
                     {r.image_url ? (
-                      <Image src={`${r.image_url}/small`} alt="" fill sizes="96px" className="object-cover" />
+                      <Image src={imageUrl(r.image_url, "small")} alt="" fill sizes="96px" className="object-cover" />
                     ) : (
                       <NotebookPen className="size-8 text-ink/70" aria-hidden />
                     )}
