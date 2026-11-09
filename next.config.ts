@@ -4,6 +4,9 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  images: {
+    remotePatterns: [{ protocol: "https", hostname: "www.themealdb.com", pathname: "/images/**" }],
+  },
   turbopack: {
     rules: {
       "*.css": {
