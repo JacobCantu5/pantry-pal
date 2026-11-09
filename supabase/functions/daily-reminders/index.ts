@@ -6,11 +6,13 @@
 //   CRON_SECRET      - random string; must match the x-cron-secret header sent by the cron job
 //   REMINDER_FROM    - e.g. "Pantry Pal <onboarding@resend.dev>" (dev) or "Pantry Pal <hello@yourdomain.com>"
 //   APP_URL          - e.g. http://localhost:3000 (dev) or your live site URL
+//   VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY / VAPID_SUBJECT - for phone (Web Push) notifications
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided automatically.
 //
 // Add ?dry=1 to see who would be emailed without sending anything.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
+import webpush from "npm:web-push@3.6.7";
 
 type Row = { user_id: string; name: string; expires_on: string; location: string };
 
@@ -85,14 +87,55 @@ Deno.serve(async (req) => {
 
   const { data: profiles } = await supabase
     .from("profiles")
-    .select("id,display_name,reminder_email")
+    .select("id,display_name,reminder_email,reminder_push")
     .in("id", [...byUser.keys()]);
   const optedIn = new Map((profiles ?? []).filter((p) => p.reminder_email).map((p) => [p.id, p.display_name]));
+  const pushOptedIn = new Set((profiles ?? []).filter((p) => p.reminder_push).map((p) => p.id as string));
 
   const appUrl = Deno.env.get("APP_URL") ?? "http://localhost:3000";
   const from = Deno.env.get("REMINDER_FROM") ?? "Pantry Pal <onboarding@resend.dev>";
   const results: { user: string; ok: boolean; count: number; error?: string }[] = [];
 
+  // ---- Phone notifications (Web Push)
+  const pushResults = { sent: 0, removed: 0, failed: 0 };
+  const vapidPublic = Deno.env.get("VAPID_PUBLIC_KEY");
+  const vapidPrivate = Deno.env.get("VAPID_PRIVATE_KEY");
+  if (vapidPublic && vapidPrivate && pushOptedIn.size) {
+    webpush.setVapidDetails(Deno.env.get("VAPID_SUBJECT") ?? "mailto:hello@example.com", vapidPublic, vapidPrivate);
+    const { data: subs } = await supabase
+      .from("push_subscriptions")
+      .select("user_id,endpoint,p256dh,auth")
+      .in("user_id", [...pushOptedIn]);
+    for (const s of subs ?? []) {
+      const rows = byUser.get(s.user_id) ?? [];
+      if (!rows.length) continue;
+      const first = rows[0];
+      const body =
+        rows.length === 1
+          ? `${first.name}: ${label(first.expires_on, today).text.toLowerCase()}.`
+          : `${first.name} and ${rows.length - 1} more need using soon.`;
+      if (dry) {
+        pushResults.sent++;
+        continue;
+      }
+      try {
+        await webpush.sendNotification(
+          { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
+          JSON.stringify({ title: "Use it soon", body, url: "/recipes/use-it-up", tag: "daily-expiry" }),
+          { TTL: 60 * 60 * 12 },
+        );
+        pushResults.sent++;
+      } catch (e) {
+        const status = (e as { statusCode?: number }).statusCode;
+        if (status === 404 || status === 410) {
+          await supabase.from("push_subscriptions").delete().eq("endpoint", s.endpoint);
+          pushResults.removed++;
+        } else pushResults.failed++;
+      }
+    }
+  }
+
+  // ---- Emails
   for (const [userId, rows] of byUser) {
     if (!optedIn.has(userId)) continue;
     const { data: u } = await supabase.auth.admin.getUserById(userId);
@@ -121,5 +164,5 @@ Deno.serve(async (req) => {
     results.push({ user: email, ok: res.ok, count: rows.length, error: res.ok ? undefined : await res.text() });
   }
 
-  return Response.json({ dry, today, sent: results.filter((r) => r.ok && !dry).length, results });
+  return Response.json({ dry, today, sent: results.filter((r) => r.ok && !dry).length, results, push: pushResults });
 });
