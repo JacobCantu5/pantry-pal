@@ -19,6 +19,8 @@ export type ParsedReceipt = {
   date: string | null; // YYYY-MM-DD
   total: number | null;
   items: ReceiptLine[];
+  /** Which AI model read it (for troubleshooting). */
+  model?: string;
 };
 
 export type ScanSource = "gemini" | "device";

@@ -8,7 +8,21 @@ export class GeminiUnavailable extends Error {}
 
 export const geminiEnabled = () => Boolean(process.env.GEMINI_API_KEY);
 
-const MODELS = [process.env.GEMINI_MODEL, "gemini-2.5-flash", "gemini-flash-latest"].filter(Boolean) as string[];
+// Tried in order. Free-tier models are often briefly "busy" (503), so we move down the list instead of failing.
+// Tested Nov 2026 on a sample receipt: 3.1 Flash-Lite was accurate in ~10s (and has the roomiest free limits);
+// 3.5 Flash was equally accurate but ~20s; 2.5 Flash is the older stable fallback.
+const models = () =>
+  [...new Set([process.env.GEMINI_MODEL, "gemini-3.1-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash"].filter(Boolean) as string[])];
+
+/** Keep "thinking" light: receipts don't need deep reasoning, and it's much faster. */
+function thinkingFor(model: string): Record<string, unknown> | undefined {
+  if (model.startsWith("gemini-2.5")) return { thinkingBudget: 0 };
+  if (/^gemini-3/.test(model)) return { thinkingLevel: "low" };
+  return undefined;
+}
+
+const PER_MODEL_TIMEOUT_MS = 30_000;
+const TOTAL_BUDGET_MS = 55_000;
 
 const PROMPT = `You read photos of grocery store receipts for a home pantry app.
 Return every purchased product line. For each one:
@@ -21,6 +35,7 @@ Return every purchased product line. For each one:
 - category: one of Produce, Dairy, Meat, Seafood, Bakery, Frozen, Pantry, Grains, Snacks, Drinks, Condiments, Household, Other.
 - location: where it is stored at home: "fridge", "freezer" or "pantry".
 - shelfDays: typical days it stays good after purchase in that location, unopened (milk 7, chicken 2, bananas 5, rice 365, frozen pizza 120).
+Lines like "2 @ 0.69" or "QTY 2" are quantity details for the product printed next to them, not products themselves.
 Do NOT list subtotal, tax, total, payment, change, savings, coupon or discount lines. Merge repeated lines of the same product by adding quantities and prices.
 Also return store (store name or null), date (purchase date as YYYY-MM-DD or null) and total (the receipt total in dollars or null).
 If there are several photos, they are consecutive parts of one long receipt: don't double-count lines that appear in two overlapping photos.
@@ -71,35 +86,59 @@ export async function readReceiptWithGemini(images: { mime: string; data: string
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new GeminiUnavailable("No GEMINI_API_KEY set");
 
-  const body = JSON.stringify({
-    contents: [
-      {
-        role: "user",
-        parts: [{ text: PROMPT }, ...images.map((i) => ({ inline_data: { mime_type: i.mime, data: i.data } }))],
+  const contents = [
+    {
+      role: "user",
+      parts: [{ text: PROMPT }, ...images.map((i) => ({ inline_data: { mime_type: i.mime, data: i.data } }))],
+    },
+  ];
+  const makeBody = (thinkingConfig?: Record<string, unknown>) =>
+    JSON.stringify({
+      contents,
+      generationConfig: {
+        temperature: 0,
+        responseMimeType: "application/json",
+        responseSchema: SCHEMA,
+        ...(thinkingConfig ? { thinkingConfig } : {}),
       },
-    ],
-    generationConfig: { temperature: 0, responseMimeType: "application/json", responseSchema: SCHEMA },
-  });
-
-  let lastError = "";
-  for (const model of [...new Set(MODELS)]) {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body,
-      signal: AbortSignal.timeout(45_000),
-    }).catch((e: unknown) => {
-      throw new GeminiUnavailable(`Gemini request failed: ${e instanceof Error ? e.message : e}`);
     });
 
-    if (res.status === 404) {
-      lastError = `model ${model} not found`;
-      continue; // try the next model name
+  const started = Date.now();
+  const failures: string[] = [];
+  for (const model of models()) {
+    const left = TOTAL_BUDGET_MS - (Date.now() - started);
+    if (left < 8_000) break;
+    const post = (body: string) =>
+      fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body,
+        signal: AbortSignal.timeout(Math.min(PER_MODEL_TIMEOUT_MS, left)),
+      });
+
+    let res: Response;
+    try {
+      const thinking = thinkingFor(model);
+      res = await post(makeBody(thinking));
+      // A model that doesn't accept our thinking setting: retry once without it.
+      if (res.status === 400 && thinking) {
+        const detail = await res.clone().text();
+        if (/thinking/i.test(detail)) res = await post(makeBody());
+      }
+    } catch (e) {
+      failures.push(`${model}: ${e instanceof Error && e.name === "TimeoutError" ? "timed out" : "network error"}`);
+      continue;
     }
-    if (res.status === 429 || res.status === 503 || res.status === 500) {
-      throw new GeminiUnavailable(`Gemini busy or free limit reached (${res.status})`);
+
+    // Busy / out of free quota / unknown model → try the next one.
+    if ([404, 429, 500, 503].includes(res.status)) {
+      failures.push(`${model}: ${res.status}`);
+      continue;
     }
-    if (!res.ok) throw new Error(`Gemini ${res.status}: ${(await res.text()).slice(0, 300)}`);
+    if (!res.ok) {
+      failures.push(`${model}: ${res.status} ${(await res.text()).slice(0, 160)}`);
+      continue;
+    }
 
     const json = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
     const text = json.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
@@ -107,7 +146,8 @@ export async function readReceiptWithGemini(images: { mime: string; data: string
     try {
       parsed = JSON.parse(text);
     } catch {
-      throw new Error("Gemini returned unreadable output");
+      failures.push(`${model}: unreadable output`);
+      continue;
     }
 
     const items = (parsed.items ?? [])
@@ -131,7 +171,8 @@ export async function readReceiptWithGemini(images: { mime: string; data: string
       date,
       total: typeof parsed.total === "number" ? Math.round(parsed.total * 100) / 100 : null,
       items: mergeDuplicates(items),
+      model,
     };
   }
-  throw new GeminiUnavailable(`No Gemini model available (${lastError})`);
+  throw new GeminiUnavailable(`No Gemini model available (${failures.join("; ")})`);
 }
