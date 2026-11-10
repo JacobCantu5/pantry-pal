@@ -1,36 +1,58 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Pantry Pal
 
-## Getting Started
+**Waste less. Cook more.** Pantry Pal is a mobile-first pantry and food-expiry tracker. It reminds you before food goes bad, reads your grocery receipts, suggests real recipes from what you already have, and builds a weekly grocery list that fits your budget.
 
-First, run the development server:
+**Live app:** https://pantry-pal-kitchen.vercel.app (installable on iPhone and Android: open it in Safari or Chrome, then choose *Add to Home Screen*)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+![Pantry Pal: waste less, cook more](docs/preview.png)
+
+## Features
+
+- **Kitchen inventory.** Fridge, freezer and pantry tabs, sorted by what expires first, with color-coded freshness chips. One-tap quick-add for common groceries; swipe to mark items used or tossed.
+- **Receipt scanning.** Snap a grocery receipt and AI turns store shorthand ("BNLS SKNLS CHKN BRST") into real items. Each one gets a storage spot and an expiry date, non-food lines are skipped, and you review everything before it's added. It runs on Google Gemini's free tier, cascades across models when one is busy, and falls back to on-device OCR (Tesseract) when needed. A spending summary tracks weekly and monthly totals.
+- **Recipes from what you have.** Real recipes from thousands of food sites, ranked by how many of *your* ingredients they use, favoring familiar dishes. Sorted into Basic, Medium and Difficult tiers by time and kitchen tools, with US and international tabs. You can save, star, write your own, download, or print them.
+- **Use it up.** Search recipes by the ingredients that are about to expire.
+- **Weekly grocery plan.** Pick a diet goal (high protein, low carb, vegetarian and more), a budget and household size. You get a list of versatile staples grouped by aisle, plus ideas for what they make, and it skips what you already own.
+- **Shopping list.** Syncs live across devices. Checking off an item can move it into your kitchen.
+- **Reminders.** A daily email and phone notification before food expires.
+- **Installable app.** Works offline for pages you've visited, plus a hand-drawn fridge fly-through intro in the installed app.
+- **Accounts.** Passwordless sign-in with a 6-digit email code or link (works inside the installed iPhone app), or Google. Your data is private to you, and you can delete your account at any time.
+
+![Startup animation frames](docs/intro-frames.png)
+
+## Tech stack
+
+| Layer | Tools |
+|---|---|
+| Front end | Next.js 16 (App Router, Cache Components), React 19, TypeScript, Tailwind CSS v4, Lucide icons |
+| Back end | Supabase: Postgres with row-level security on every table, Auth, Realtime, Edge Functions (Deno), pg_cron |
+| AI and data | Google Gemini (receipt reading), Tesseract.js (on-device fallback), Spoonacular and TheMealDB (recipes) |
+| Messaging | Resend (email), Web Push with VAPID (notifications) |
+| Hosting | Vercel |
+
+## Project structure
+
+```
+src/
+  app/              routes: landing, login, (app)/pantry | recipes | plan | shopping | settings, api/
+  components/       UI by feature: pantry, receipt, recipes, plan, shopping, pwa, settings
+  lib/              logic: recipes, grocery-plan, receipt parsing, Gemini, Spoonacular, Supabase clients
+  proxy.ts          session refresh and protected routes
+public/sw.js        service worker: offline pages and push notifications
+supabase/
+  migrations/       database schema, RLS policies, scheduled reminders
+  functions/        daily-reminders Edge Function
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Running it locally
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. Install Node.js 20 or newer, then run `npm install`.
+2. Copy `.env.example` to `.env.local` and fill in your own keys. Every service has a free tier: Supabase, Spoonacular, Google AI Studio, and VAPID keys from `npx web-push generate-vapid-keys`.
+3. Apply the SQL files in `supabase/migrations/` in order. You can paste them into the Supabase SQL editor.
+4. Run `npm run dev` and open http://localhost:3000.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Without a Spoonacular key, recipes fall back to TheMealDB. Without a Gemini key, receipts are read on-device.
 
-## Learn More
+## Design
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The palette is retro "Saturday morning": cream, ink, tomato, sunflower, mint, sky and lilac. Headings use Cormorant Garamond and body text uses Montserrat. Shadows are soft, and text on colored surfaces is always ink so it meets WCAG AA contrast. Layouts are built mobile-first, with tap targets of at least 44px, and reduced-motion settings are respected.
