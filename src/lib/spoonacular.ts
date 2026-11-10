@@ -170,6 +170,8 @@ export function toRecipe(sp: SpRecipe): Recipe {
   const level: 0 | 1 | 2 = sp.veryPopular || likes >= 250 || byName === 2 ? 2 : likes >= 40 ? 1 : 0;
 
   const pageUrl = sp.spoonacularSourceUrl ?? `https://spoonacular.com/recipes/${sp.id}`;
+  // Recipes posted on Spoonacular itself come back with a dead "spoonacular.com/-123…" source link.
+  const sourceOk = !!sp.sourceUrl && /^https?:\/\//.test(sp.sourceUrl) && !/spoonacular\.com\/-?\d+$/.test(sp.sourceUrl);
   return buildRecipe({
     id: `sp-${sp.id}`,
     provider: "spoonacular",
@@ -177,7 +179,7 @@ export function toRecipe(sp: SpRecipe): Recipe {
     thumb: sp.image ?? "",
     category: sp.dishTypes?.includes("main course") ? "Main course" : (sp.dishTypes?.[0] ?? ""),
     area: sp.cuisines?.[0] ?? "",
-    url: sp.sourceUrl?.startsWith("http") ? sp.sourceUrl : pageUrl,
+    url: sourceOk ? sp.sourceUrl! : pageUrl,
     mealdbUrl: pageUrl,
     sourceName: sp.sourceName ?? null,
     youtube: null,
