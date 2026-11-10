@@ -1,61 +1,112 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
- * Startup fly-through into a retro fridge. Installed app only (never the website),
- * once per app launch, tap to skip, off when the phone asks for reduced motion.
+ * Startup fly-through into a retro fridge.
+ * - Installed app only (never the website), and only on signed-in app pages, so it plays
+ *   right after sign-in and every time you open the app after that (never on the sign-in screen).
+ * - Once per launch, plus again when you come back after RESUME_MS in the background
+ *   (phones often keep the app paused instead of closing it).
+ * - Tap to skip; off when the phone asks for reduced motion.
  *
  * An inline script in <head> (INTRO_BOOT_SCRIPT) decides before first paint and adds
  * `pp-intro` to <html>; CSS then shows the overlay immediately, so there's no flash of the page.
  * Animation lives in globals.css (.pp-intro-*).
  */
+const APP_PAGES = "^/(pantry|shopping|recipes|plan|settings)(/|$)";
+
 export const INTRO_BOOT_SCRIPT = `(function(){try{
 var s=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
 var r=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+var a=new RegExp('${APP_PAGES}').test(location.pathname);
 var p=/[?&]intro=preview/.test(location.search);
 var t=p&&location.search.match(/[?&]t=([0-9.]+)/);
 if(t){document.documentElement.classList.add('pp-intro-freeze');document.documentElement.style.setProperty('--pp-t','-'+t[1]+'s');}
-if(p||(s&&!r&&!sessionStorage.getItem('pp-intro-played'))){document.documentElement.classList.add('pp-intro');}
+if(p||(s&&!r&&a&&!sessionStorage.getItem('pp-intro-played'))){document.documentElement.classList.add('pp-intro');}
 }catch(e){}})();`;
 
 const DURATION_MS = 2400;
+const RESUME_MS = 5 * 60_000;
 const STROKE = { stroke: "#2B2240", strokeWidth: 3 };
+
+/** Same rules as the boot script, for replays when the app comes back to the foreground. */
+function shouldReplay(): boolean {
+  try {
+    const standalone =
+      window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    return standalone && !reduced && new RegExp(APP_PAGES).test(location.pathname);
+  } catch {
+    return false;
+  }
+}
 
 export function FridgeIntro() {
   const [phase, setPhase] = useState<"on" | "leaving" | "gone">("on");
+  const [run, setRun] = useState(0); // bump to restart the CSS animations
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+
+  const finish = useCallback(() => {
+    setPhase("gone");
+    document.documentElement.classList.remove("pp-intro");
+  }, []);
+
+  const schedule = useCallback(() => {
+    timers.current.forEach(clearTimeout);
+    timers.current = [setTimeout(() => setPhase("leaving"), DURATION_MS - 380), setTimeout(finish, DURATION_MS)];
+  }, [finish]);
 
   useEffect(() => {
     const root = document.documentElement;
-    if (!root.classList.contains("pp-intro") || root.classList.contains("pp-intro-freeze")) return;
-    try {
-      sessionStorage.setItem("pp-intro-played", "1");
-    } catch {
-      /* ignore */
+    if (root.classList.contains("pp-intro") && !root.classList.contains("pp-intro-freeze")) {
+      try {
+        sessionStorage.setItem("pp-intro-played", "1");
+      } catch {
+        /* ignore */
+      }
+      schedule();
     }
-    const leave = setTimeout(() => setPhase("leaving"), DURATION_MS - 380);
-    const done = setTimeout(() => {
-      setPhase("gone");
-      root.classList.remove("pp-intro");
-    }, DURATION_MS);
-    return () => {
-      clearTimeout(leave);
-      clearTimeout(done);
+
+    // Reopened after a while in the background: play it again.
+    let hiddenAt = 0;
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        hiddenAt = Date.now();
+        return;
+      }
+      if (hiddenAt && Date.now() - hiddenAt >= RESUME_MS && shouldReplay()) {
+        root.classList.add("pp-intro");
+        setPhase("on");
+        setRun((r) => r + 1);
+        schedule();
+      }
+      hiddenAt = 0;
     };
-  }, []);
+    document.addEventListener("visibilitychange", onVisibility);
+    const t = timers;
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      t.current.forEach(clearTimeout);
+    };
+  }, [schedule]);
 
   function skip() {
+    timers.current.forEach(clearTimeout);
     setPhase("leaving");
-    setTimeout(() => {
-      setPhase("gone");
-      document.documentElement.classList.remove("pp-intro");
-    }, 260);
+    timers.current = [setTimeout(finish, 260)];
   }
 
   if (phase === "gone") return null;
 
   return (
-    <div className={`pp-intro-overlay${phase === "leaving" ? " pp-intro-leaving" : ""}`} onClick={skip} role="presentation" aria-hidden="true">
+    <div
+      key={run}
+      className={`pp-intro-overlay${phase === "leaving" ? " pp-intro-leaving" : ""}`}
+      onClick={skip}
+      role="presentation"
+      aria-hidden="true"
+    >
       <div className="pp-intro-camera">
         <div className="pp-intro-fridge">
           {/* Cabinet, light and shelves of food */}
