@@ -4,6 +4,11 @@ import { NextResponse, type NextRequest } from "next/server";
 /** Routes that require a signed-in user. Add new app sections here. */
 const PROTECTED = ["/pantry", "/shopping", "/recipes", "/plan", "/settings"];
 
+/** Only same-site relative paths; anything else goes to the Kitchen. */
+function safeNext(next: string | null): string {
+  return next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : "/pantry";
+}
+
 /**
  * Refreshes the Supabase auth session on each request and
  * redirects signed-out users away from app routes.
@@ -44,10 +49,12 @@ export async function proxy(request: NextRequest) {
   };
 
   if (!user && PROTECTED.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
-    return redirectWithCookies("/login");
+    // Remember where they were headed so sign-in brings them right back.
+    const next = pathname + request.nextUrl.search;
+    return redirectWithCookies(next === "/pantry" ? "/login" : `/login?next=${encodeURIComponent(next)}`);
   }
   if (user && pathname === "/login") {
-    return redirectWithCookies("/pantry");
+    return redirectWithCookies(safeNext(request.nextUrl.searchParams.get("next")));
   }
 
   return response;

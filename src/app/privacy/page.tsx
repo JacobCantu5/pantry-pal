@@ -65,7 +65,7 @@ export default function PrivacyPage() {
       <h2>On your device</h2>
       <p>
         We use a sign-in cookie to keep you signed in. The app also saves the pages you&rsquo;ve opened so they work
-        offline, and remembers your meal-plan choices. Signing out clears the saved pages.
+        offline, and remembers your grocery-plan choices. Signing out clears the saved pages.
       </p>
 
       <h2>Your choices</h2>

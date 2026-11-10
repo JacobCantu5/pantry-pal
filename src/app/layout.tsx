@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Montserrat } from "next/font/google";
 import "./globals.css";
 import { ServiceWorker } from "@/components/pwa/ServiceWorker";
+import { FridgeIntro, INTRO_BOOT_SCRIPT } from "@/components/pwa/FridgeIntro";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/site";
 
 const cormorant = Cormorant_Garamond({
@@ -47,8 +48,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       className={`${cormorant.variable} ${montserrat.variable} h-full antialiased`}
+      // The intro boot script may add a class before React loads.
+      suppressHydrationWarning
     >
+      <head>
+        {/* Decides before first paint whether the installed-app intro plays (never on the website). */}
+        <script dangerouslySetInnerHTML={{ __html: INTRO_BOOT_SCRIPT }} />
+      </head>
       <body className="flex min-h-full flex-col">
+        <FridgeIntro />
         <ServiceWorker />
         {children}
       </body>

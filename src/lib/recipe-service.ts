@@ -1,9 +1,8 @@
 // Recipe sourcing. Spoonacular (thousands of food sites) is the main source; TheMealDB is the
 // automatic fallback when no key is set or the free daily allowance has run out.
 import { ingredientNames, lookupMany, mealsByArea, mealsByIngredient, searchMeals } from "./mealdb";
-import { nutrientNote, searchRecipes, spoonacularEnabled, toRecipe, type SearchParams, type SpRecipe } from "./spoonacular";
+import { searchRecipes, spoonacularEnabled, toRecipe, type SearchParams, type SpRecipe } from "./spoonacular";
 import {
-  dietScore,
   itemMatches,
   matchToKitchen,
   regionOf,
@@ -12,8 +11,6 @@ import {
   parseMeal,
   POPULAR_TERMS,
   popularityLevel,
-  seeded,
-  type DietGoal,
   type Recipe,
   type RecipeMatch,
   type UserItem,
@@ -22,8 +19,6 @@ import {
 /** Familiarity below this is hidden unless we'd otherwise run short. */
 const MIN_FAMILIARITY = 4;
 const SP_US_CUISINES = "American,Southern,Cajun";
-
-const haveRatio = (r: RecipeMatch) => r.have.length / Math.max(1, r.have.length + r.missing.length);
 
 /** "How many of mine it uses": most of your ingredients first, then fewest to buy, then familiar/popular. */
 function kitchenScore(r: RecipeMatch): number {
@@ -221,115 +216,4 @@ export async function searchByIngredients(terms: string[], items: UserItem[]): P
     .filter((r) => r.hits.length > 0)
     .sort(byHits);
   return { results, unknown };
-}
-
-// ---------------------------------------------------------------- Weekly meal plan
-
-export type PlanDay = { day: string; recipe: RecipeMatch };
-export type MealPlan = {
-  goal: DietGoal;
-  budget: number;
-  prefer: boolean;
-  seed: number;
-  days: PlanDay[];
-  total: number;
-  overBudget: boolean;
-};
-
-const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-
-const GOAL_PARAMS: Record<DietGoal, SearchParams> = {
-  "high-protein": { minProtein: 30, sort: "popularity" },
-  "low-carb": { maxCarbs: 25, sort: "popularity" },
-  vegetarian: { diet: "vegetarian", sort: "popularity" },
-  "nutrient-dense": { minFiber: 6, sort: "healthiness" },
-  balanced: { sort: "popularity" },
-};
-
-function spDietNote(s: SpRecipe, goal: DietGoal): string | null {
-  if (goal === "high-protein") {
-    const g = nutrientNote(s, "Protein");
-    return g ? `${g}g protein/serving` : null;
-  }
-  if (goal === "low-carb") {
-    const g = nutrientNote(s, "Carbohydrates");
-    return g !== null ? `${g}g carbs/serving` : null;
-  }
-  if (goal === "nutrient-dense") {
-    const g = nutrientNote(s, "Fiber");
-    return g ? `${g}g fiber/serving` : null;
-  }
-  return null;
-}
-
-export async function buildMealPlan(
-  opts: { goal: DietGoal; budget: number; prefer: boolean; seed: number },
-  items: UserItem[],
-): Promise<MealPlan> {
-  const { goal, budget, prefer, seed } = opts;
-  const rand = seeded(seed);
-
-  // Spoonacular filters by real nutrition; pages through results so "Shuffle" gives new dinners.
-  const sp = await trySpoonacular(async () => {
-    const res = await searchRecipes({ ...GOAL_PARAMS[goal], number: 30, offset: (seed % 4) * 30 });
-    return res.map((s) => ({ ...matchToKitchen(toRecipe(s), items), diet: spDietNote(s, goal) ?? undefined }));
-  });
-  const fromSp = !!sp && sp.length >= 7;
-  const pool: RecipeMatch[] = fromSp ? sp : await mealdbPool(items, prefer);
-
-  const scored = pool
-    .map((r) => {
-      const d = dietScore(r, goal);
-      // Spoonacular already applied real nutrient filters, so our ingredient heuristic counts for less.
-      const diet = fromSp ? (Number.isFinite(d.score) ? d.score * 0.3 : -Infinity) : d.score;
-      const kitchen = prefer ? haveRatio(r) * 4 + r.usesExpiring.length * 2 : 0;
-      return {
-        r: { ...r, diet: r.diet ?? d.note },
-        s:
-          diet +
-          r.familiarity * 1.2 +
-          Math.log10(r.likes + 1) +
-          kitchen -
-          r.toBuy * 0.15 -
-          (r.familiarity < MIN_FAMILIARITY ? 4 : 0) -
-          r.hardToFind.length * 1.5 +
-          rand() * 2,
-      };
-    })
-    .filter((x) => Number.isFinite(x.s))
-    .sort((a, b) => b.s - a.s);
-
-  // Greedy pick with variety: at most 2 per category, and no near-duplicate names.
-  const picked: typeof scored = [];
-  const perCat = new Map<string, number>();
-  const lastWord = (n: string) => n.toLowerCase().split(/\s+/).slice(-1)[0];
-  for (const x of scored) {
-    if (picked.length === 7) break;
-    const cat = fromSp ? lastWord(x.r.name) : x.r.category;
-    const n = perCat.get(cat) ?? 0;
-    if (n >= 2 || picked.some((p) => lastWord(p.r.name) === lastWord(x.r.name))) continue;
-    picked.push(x);
-    perCat.set(cat, n + 1);
-  }
-  for (const x of scored) if (picked.length < 7 && !picked.includes(x)) picked.push(x);
-
-  // Budget pass: swap the priciest pick for the best cheaper unused option.
-  const total = () => picked.reduce((s, x) => s + x.r.toBuy, 0);
-  for (let guard = 0; guard < 14 && total() > budget; guard++) {
-    const priciest = picked.reduce((m, x) => (x.r.toBuy > m.r.toBuy ? x : m), picked[0]);
-    const swap = scored.find((x) => !picked.includes(x) && x.r.toBuy < priciest.r.toBuy);
-    if (!swap) break;
-    picked[picked.indexOf(priciest)] = swap;
-  }
-
-  const t = Math.round(total() * 100) / 100;
-  return {
-    goal,
-    budget,
-    prefer,
-    seed,
-    days: picked.slice(0, 7).map((x, i) => ({ day: DAYS[i], recipe: x.r })),
-    total: t,
-    overBudget: t > budget,
-  };
 }

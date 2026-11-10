@@ -8,7 +8,7 @@ import { CalendarDays, CookingPot, ListChecks, Refrigerator, type LucideIcon } f
 const tabs: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/pantry", label: "Kitchen", icon: Refrigerator },
   { href: "/recipes", label: "Recipes", icon: CookingPot },
-  { href: "/plan", label: "Meal plan", icon: CalendarDays },
+  { href: "/plan", label: "Week plan", icon: CalendarDays },
   { href: "/shopping", label: "Shopping", icon: ListChecks },
 ];
 

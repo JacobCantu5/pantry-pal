@@ -39,7 +39,7 @@ async function AuthError({ searchParams }: { searchParams: PageProps<"/login">["
   if (!error || typeof error !== "string") return null;
   return (
     <p role="alert" className="mb-4 rounded-2xl bg-tomato/20 px-4 py-3 text-sm text-ink">
-      Sign-in didn&rsquo;t work: {error === "auth" ? "the link was invalid or expired." : error} Request a new link
+      Sign-in didn&rsquo;t work: {error === "auth" ? "the link was invalid or expired." : error} Request a new code
       below.
     </p>
   );
