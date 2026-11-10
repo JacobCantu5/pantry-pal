@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Plus } from "lucide-react";
+import Link from "next/link";
+import { Plus, ScanLine } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import {
   addDaysISO,
@@ -168,7 +169,10 @@ export function PantryView({
         {visible.length === 0 ? (
           <div className="rounded-blob bg-card p-8 text-center shadow-soft">
             <p className="font-display text-2xl font-semibold">Nothing here yet</p>
-            <p className="mt-1 text-ink-soft">Tap a quick-add tile above, or add something with the + button.</p>
+            <p className="mt-1 text-ink-soft">
+              Just went shopping? <Link href="/pantry/scan" className="font-semibold underline">Scan your receipt</Link>, or tap a
+              quick-add tile above.
+            </p>
           </div>
         ) : (
           <>
@@ -204,14 +208,23 @@ export function PantryView({
       </section>
 
       {/* Primary action — thumb-reachable */}
-      <button
-        type="button"
-        onClick={() => setSheet({ mode: "add" })}
-        className="fixed right-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-10 inline-flex min-h-14 items-center gap-2 rounded-full bg-tomato px-6 font-semibold text-ink shadow-soft-lg transition duration-200 hover:-translate-y-0.5 sm:right-8"
-      >
-        <Plus className="size-5" aria-hidden />
-        Add item
-      </button>
+      <div className="fixed right-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-10 flex items-center gap-2 sm:right-8">
+        <Link
+          href="/pantry/scan"
+          className="inline-flex min-h-14 items-center gap-2 rounded-full bg-lilac px-5 font-semibold text-ink shadow-soft-lg transition duration-200 hover:-translate-y-0.5"
+        >
+          <ScanLine className="size-5" aria-hidden />
+          Scan receipt
+        </Link>
+        <button
+          type="button"
+          onClick={() => setSheet({ mode: "add" })}
+          className="inline-flex min-h-14 items-center gap-2 rounded-full bg-tomato px-6 font-semibold text-ink shadow-soft-lg transition duration-200 hover:-translate-y-0.5"
+        >
+          <Plus className="size-5" aria-hidden />
+          Add item
+        </button>
+      </div>
 
       <Sheet
         open={sheet !== null}

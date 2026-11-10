@@ -23,7 +23,8 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Your kitchen:</strong> the items you add (name, amount, where it&rsquo;s kept, expiry date), your
-          shopping list, and recipes you save or write.
+          shopping list, recipes you save or write, and the store, date, items and prices from receipts you scan (for your
+          spending summary).
         </li>
         <li>
           <strong>Your settings:</strong> whether you want email or phone reminders. If you turn on phone
@@ -46,6 +47,12 @@ export default function PrivacyPage() {
         <li>
           <strong>Spoonacular</strong> and <strong>TheMealDB</strong> supply recipes. When we look up recipes, we send
           them ingredient names or diet filters only, never your email or account details.
+        </li>
+        <li>
+          <strong>Google Gemini</strong> reads receipt photos when you scan one. The photo is sent to Google to pull out
+          the item names and prices, and we don&rsquo;t keep the photo. Google&rsquo;s free service may use what it receives to
+          improve its products, so avoid scanning anything other than grocery receipts. If the AI reader isn&rsquo;t available,
+          the receipt is read on your own device instead.
         </li>
         <li>
           <strong>Your browser&rsquo;s push service</strong> (Google, Apple or Mozilla) delivers phone notifications.
