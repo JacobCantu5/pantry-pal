@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Montserrat } from "next/font/google";
 import "./globals.css";
 import { ServiceWorker } from "@/components/pwa/ServiceWorker";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/site";
 
 const cormorant = Cormorant_Garamond({
   variable: "--font-cormorant",
@@ -16,10 +17,20 @@ const montserrat = Montserrat({
 });
 
 export const metadata: Metadata = {
-  title: "Pantry Pal",
-  description:
-    "Track what's in your fridge and pantry, get reminded before food expires, and cook with what you have.",
-  applicationName: "Pantry Pal",
+  metadataBase: new URL(SITE_URL),
+  title: { default: `${SITE_NAME} — ${SITE_TAGLINE}`, template: `%s · ${SITE_NAME}` },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  keywords: ["pantry tracker", "food expiry reminders", "fridge inventory", "reduce food waste", "recipes from what I have", "meal plan"],
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    title: `${SITE_NAME} — ${SITE_TAGLINE}`,
+    description: SITE_DESCRIPTION,
+    url: "/",
+    locale: "en_US",
+  },
+  twitter: { card: "summary_large_image", title: `${SITE_NAME} — ${SITE_TAGLINE}`, description: SITE_DESCRIPTION },
   appleWebApp: { capable: true, title: "Pantry Pal", statusBarStyle: "default" },
   formatDetection: { telephone: false },
 };

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { RecipeForm } from "@/components/recipes/RecipeForm";
 
-export const metadata = { title: "New recipe · Pantry Pal" };
+export const metadata = { title: "New recipe" };
 
 export default function NewRecipePage() {
   return (

@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { PantryView } from "@/components/pantry/PantryView";
 import type { Item, ShelfDefault } from "@/lib/pantry";
 
-export const metadata = { title: "My kitchen · Pantry Pal" };
+export const metadata = { title: "My kitchen" };
 
 export default function PantryPage() {
   return (

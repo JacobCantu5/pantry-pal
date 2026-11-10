@@ -4,7 +4,7 @@ import { getKitchenItems } from "@/lib/kitchen-items";
 import { getSavedExternalIds } from "@/lib/saved-server";
 import { UseItUp } from "@/components/recipes/UseItUp";
 
-export const metadata = { title: "Use it up · Pantry Pal" };
+export const metadata = { title: "Use it up" };
 
 export default function UseItUpPage() {
   return (

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Leaf } from "lucide-react";
 import { LoginForm } from "./LoginForm";
 
-export const metadata = { title: "Sign in · Pantry Pal" };
+export const metadata = { title: "Sign in" };
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (

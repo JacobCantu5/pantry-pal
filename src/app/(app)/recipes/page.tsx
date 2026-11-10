@@ -8,7 +8,7 @@ import { getSavedExternalIds } from "@/lib/saved-server";
 import { RecipeTiers } from "@/components/recipes/RecipeTiers";
 import { RecipesSkeleton } from "@/components/recipes/RecipesSkeleton";
 
-export const metadata = { title: "Recipes · Pantry Pal" };
+export const metadata = { title: "Recipes" };
 
 export default function RecipesPage() {
   return (

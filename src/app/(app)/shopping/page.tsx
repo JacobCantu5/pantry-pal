@@ -5,7 +5,7 @@ import { ShoppingView } from "@/components/shopping/ShoppingView";
 import { SHOPPING_COLUMNS, type ShoppingItem } from "@/lib/shopping";
 import type { ShelfDefault } from "@/lib/pantry";
 
-export const metadata = { title: "Shopping list · Pantry Pal" };
+export const metadata = { title: "Shopping list" };
 
 export default function ShoppingPage() {
   return (

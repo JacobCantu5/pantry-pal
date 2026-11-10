@@ -31,6 +31,20 @@ export async function removeSubscription(endpoint: string) {
   return { ok: true };
 }
 
+/** Permanently delete the signed-in account and everything in it (see migration 0010). */
+export async function deleteAccount(confirmText: string) {
+  if (confirmText.trim().toLowerCase() !== "delete") return { ok: false, error: 'Type "delete" to confirm.' };
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Not signed in" };
+  const { error } = await supabase.rpc("delete_my_account");
+  if (error) return { ok: false, error: "Couldn't delete your account. Please try again." };
+  await supabase.auth.signOut();
+  return { ok: true };
+}
+
 export async function sendTestPush() {
   if (!ensureWebPush()) return { ok: false, error: "Push keys are not configured on the server." };
   const supabase = await createClient();

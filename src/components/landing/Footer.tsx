@@ -1,8 +1,6 @@
 import Link from "next/link";
 import { Mail } from "lucide-react";
-
-// TODO(M13): replace with your real contact address.
-const CONTACT_EMAIL = "hello@example.com";
+import { CONTACT_EMAIL } from "@/lib/site";
 
 export function Footer() {
   return (
@@ -13,7 +11,7 @@ export function Footer() {
           <p className="text-sm text-ink-soft">Waste less. Cook more.</p>
         </div>
         <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-3 text-sm font-medium">
-          <Link href="#how-it-works" className="py-2 hover:underline">
+          <Link href="/#how-it-works" className="py-2 hover:underline">
             How it works
           </Link>
           <Link href="/privacy" className="py-2 hover:underline">

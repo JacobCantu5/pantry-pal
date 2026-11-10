@@ -8,7 +8,7 @@ import { isStaple, itemMatches } from "@/lib/recipes";
 import { SAVED_COLUMNS, type SavedRecipe } from "@/lib/saved";
 import { SavedDetail } from "@/components/recipes/SavedDetail";
 
-export const metadata = { title: "Recipe · Pantry Pal" };
+export const metadata = { title: "Recipe" };
 
 export default function SavedRecipePage({ params }: PageProps<"/recipes/saved/[id]">) {
   return (

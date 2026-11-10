@@ -4,6 +4,9 @@ import { BottomNav } from "@/components/app/BottomNav";
 import { SignOutButton } from "@/components/app/SignOutButton";
 import { OfflineBanner } from "@/components/pwa/OfflineBanner";
 
+// Private pages: keep them out of search results.
+export const metadata = { robots: { index: false, follow: false } };
+
 /** Shared shell for signed-in pages: slim header + thumb-reachable bottom tabs. */
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (

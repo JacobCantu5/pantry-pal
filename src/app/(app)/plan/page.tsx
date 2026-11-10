@@ -1,6 +1,6 @@
 import { MealPlanner } from "@/components/recipes/MealPlanner";
 
-export const metadata = { title: "Meal plan · Pantry Pal" };
+export const metadata = { title: "Meal plan" };
 
 export default function PlanPage() {
   return (

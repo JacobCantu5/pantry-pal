@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { WifiOff } from "lucide-react";
 
-export const metadata = { title: "Offline · Pantry Pal" };
+export const metadata = { title: "Offline" };
 
 /** Shown by the service worker when you're offline and the page wasn't saved yet. */
 export default function OfflinePage() {

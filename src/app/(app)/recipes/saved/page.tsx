@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { SAVED_COLUMNS, type SavedRecipe } from "@/lib/saved";
 import { SavedList } from "@/components/recipes/SavedList";
 
-export const metadata = { title: "Saved recipes · Pantry Pal" };
+export const metadata = { title: "Saved recipes" };
 
 export default function SavedPage() {
   return (

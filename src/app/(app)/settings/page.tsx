@@ -1,10 +1,12 @@
 import { Suspense } from "react";
+import Link from "next/link";
+import { DeleteAccount } from "@/components/settings/DeleteAccount";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { InstallCard } from "@/components/pwa/InstallCard";
 import { NotificationSettings } from "@/components/pwa/NotificationSettings";
 
-export const metadata = { title: "Settings · Pantry Pal" };
+export const metadata = { title: "Settings" };
 
 export default function SettingsPage() {
   return (
@@ -14,6 +16,16 @@ export default function SettingsPage() {
       <Suspense fallback={<div className="h-48 animate-pulse rounded-blob bg-ink/5" aria-busy="true" />}>
         <Reminders />
       </Suspense>
+      <DeleteAccount />
+      <p className="text-center text-sm text-ink-soft">
+        <Link href="/privacy" className="underline hover:text-ink">
+          Privacy
+        </Link>
+        {" · "}
+        <Link href="/terms" className="underline hover:text-ink">
+          Terms
+        </Link>
+      </p>
     </>
   );
 }
