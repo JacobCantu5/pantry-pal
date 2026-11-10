@@ -17,7 +17,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 const APP_PAGES = "^/(pantry|shopping|recipes|plan|settings)(/|$)";
 
 export const INTRO_BOOT_SCRIPT = `(function(){try{
-var s=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+var s=window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches||window.navigator.standalone===true;
+if(s&&location.pathname==='/'){location.replace('/pantry');return;}
 var r=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 var a=new RegExp('${APP_PAGES}').test(location.pathname);
 var p=/[?&]intro=preview/.test(location.search);
@@ -30,16 +31,32 @@ const DURATION_MS = 2400;
 const RESUME_MS = 5 * 60_000;
 const STROKE = { stroke: "#2B2240", strokeWidth: 3 };
 
+const PLAY_EVENT = "pp-play-intro";
+
+/** Replay the intro on demand (Settings → Play intro). */
+export function playIntro() {
+  window.dispatchEvent(new Event(PLAY_EVENT));
+}
+
+/** How the app is running, for the Settings check. */
+export function introEnvironment(): { installed: boolean; reducedMotion: boolean } {
+  try {
+    return {
+      installed:
+        window.matchMedia("(display-mode: standalone)").matches ||
+        window.matchMedia("(display-mode: fullscreen)").matches ||
+        (navigator as Navigator & { standalone?: boolean }).standalone === true,
+      reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    };
+  } catch {
+    return { installed: false, reducedMotion: false };
+  }
+}
+
 /** Same rules as the boot script, for replays when the app comes back to the foreground. */
 function shouldReplay(): boolean {
-  try {
-    const standalone =
-      window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    return standalone && !reduced && new RegExp(APP_PAGES).test(location.pathname);
-  } catch {
-    return false;
-  }
+  const { installed, reducedMotion } = introEnvironment();
+  return installed && !reducedMotion && new RegExp(APP_PAGES).test(location.pathname);
 }
 
 export function FridgeIntro() {
@@ -84,9 +101,20 @@ export function FridgeIntro() {
       hiddenAt = 0;
     };
     document.addEventListener("visibilitychange", onVisibility);
+
+    // "Play intro" button in Settings.
+    const onPlay = () => {
+      root.classList.add("pp-intro");
+      setPhase("on");
+      setRun((r) => r + 1);
+      schedule();
+    };
+    window.addEventListener(PLAY_EVENT, onPlay);
+
     const t = timers;
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener(PLAY_EVENT, onPlay);
       t.current.forEach(clearTimeout);
     };
   }, [schedule]);

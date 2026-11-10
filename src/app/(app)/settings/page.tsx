@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { DeleteAccount } from "@/components/settings/DeleteAccount";
+import { IntroCard } from "@/components/settings/IntroCard";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { InstallCard } from "@/components/pwa/InstallCard";
@@ -13,6 +14,7 @@ export default function SettingsPage() {
     <>
       <h1 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl">Settings</h1>
       <InstallCard />
+      <IntroCard />
       <Suspense fallback={<div className="h-48 animate-pulse rounded-blob bg-ink/5" aria-busy="true" />}>
         <Reminders />
       </Suspense>
