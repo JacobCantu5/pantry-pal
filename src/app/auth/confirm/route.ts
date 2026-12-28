@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
-import { createClient } from "@/lib/supabase/server";
+import { cookies } from "next/headers";
+import { serverDemoStorage } from "@/lib/demo/server";
+import { createAuthClient } from "@/lib/supabase/server";
 import { ensureProfile } from "@/lib/profile";
 
 /**
@@ -17,9 +19,10 @@ export async function GET(request: NextRequest) {
   const next = nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : "/pantry";
 
   if (token_hash && type) {
-    const supabase = await createClient();
+    const supabase = await createAuthClient();
     const { error } = await supabase.auth.verifyOtp({ type, token_hash });
     if (!error) {
+      serverDemoStorage(await cookies()).write([]); // a real sign-in ends the demo
       await ensureProfile(supabase);
       return NextResponse.redirect(`${origin}${next}`);
     }

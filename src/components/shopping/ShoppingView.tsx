@@ -5,6 +5,7 @@ import { Check, Loader2, Plus, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { addDaysISO, LOCATIONS, type Location, type ShelfDefault } from "@/lib/pantry";
 import { SHOPPING_COLUMNS, sortShopping, type ShoppingItem } from "@/lib/shopping";
+import { useServerList } from "@/lib/use-server-list";
 
 export function ShoppingView({
   userId,
@@ -16,7 +17,7 @@ export function ShoppingView({
   defaults: ShelfDefault[];
 }) {
   const supabase = useMemo(() => createClient(), []);
-  const [items, setItems] = useState<ShoppingItem[]>(initialItems);
+  const [items, setItems] = useServerList<ShoppingItem>(initialItems);
   const [draft, setDraft] = useState("");
   const [adding, setAdding] = useState(false);
   const [moving, setMoving] = useState<string | null>(null); // id showing "Move to pantry?"
@@ -56,7 +57,7 @@ export function ShoppingView({
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [supabase, userId]);
+  }, [supabase, userId, setItems]);
 
   async function add(e: React.FormEvent) {
     e.preventDefault();

@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { chunkName } from "@/lib/demo/state";
 
 /** Routes that require a signed-in user. Add new app sections here. */
 const PROTECTED = ["/pantry", "/shopping", "/recipes", "/plan", "/settings"];
@@ -14,6 +15,12 @@ function safeNext(next: string | null): string {
  * redirects signed-out users away from app routes.
  */
 export async function proxy(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  const isProtected = PROTECTED.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+
+  // Demo visitors have no account. Their pages read sample data from their own cookies, never the database.
+  if (isProtected && request.cookies.has(chunkName(0))) return NextResponse.next({ request });
+
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key) return NextResponse.next({ request });
@@ -41,14 +48,13 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { pathname } = request.nextUrl;
   const redirectWithCookies = (to: string) => {
     const res = NextResponse.redirect(new URL(to, request.url));
     response.cookies.getAll().forEach((c) => res.cookies.set(c));
     return res;
   };
 
-  if (!user && PROTECTED.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
+  if (!user && isProtected) {
     // Remember where they were headed so sign-in brings them right back.
     const next = pathname + request.nextUrl.search;
     return redirectWithCookies(next === "/pantry" ? "/login" : `/login?next=${encodeURIComponent(next)}`);

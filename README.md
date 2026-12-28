@@ -2,7 +2,9 @@
 
 **Waste less. Cook more.** Pantry Pal is a mobile-first pantry and food-expiry tracker. It reminds you before food goes bad, reads your grocery receipts, suggests real recipes from what you already have, and builds a weekly grocery list that fits your budget.
 
-**Live app:** https://pantry-pal-kitchen.vercel.app (installable on iPhone and Android: open it in Safari or Chrome, then choose *Add to Home Screen*)
+**Try it now, no sign-in:** https://pantry-pal-kitchen.vercel.app/demo opens a kitchen that is already stocked.
+
+**Home page:** https://pantry-pal-kitchen.vercel.app (installable on iPhone and Android: open it in Safari or Chrome, then choose *Add to Home Screen*)
 
 ![Pantry Pal: waste less, cook more](docs/preview.png)
 
@@ -16,7 +18,8 @@
 - **Shopping list.** Syncs live across devices. Checking off an item can move it into your kitchen.
 - **Reminders.** A daily email and phone notification before food expires.
 - **Installable app.** Works offline for pages you've visited, plus a hand-drawn fridge fly-through intro in the installed app.
-- **Accounts.** Passwordless sign-in with a 6-digit email code or link (works inside the installed iPhone app), or Google. Your data is private to you, and you can delete your account at any time.
+- **No-login demo.** Each visitor gets their own sample kitchen, stored only in their browser. It never touches the database or the paid AI and recipe services, so it is safe to share publicly.
+- **Accounts.** Passwordless sign-in with a 6-digit email code or link (works inside the installed iPhone app). Your data is private to you, and you can delete your account at any time.
 
 ![Startup animation frames](docs/intro-frames.png)
 
@@ -36,6 +39,7 @@
 src/
   app/              routes: landing, login, (app)/pantry | recipes | plan | shopping | settings, api/
   components/       UI by feature: pantry, receipt, recipes, plan, shopping, pwa, settings
+  lib/demo/         no-login demo: sample kitchen, browser storage, saved recipes
   lib/              logic: recipes, grocery-plan, receipt parsing, Gemini, Spoonacular, Supabase clients
   proxy.ts          session refresh and protected routes
 public/sw.js        service worker: offline pages and push notifications

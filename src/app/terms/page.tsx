@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/landing/LegalPage";
-import { CONTACT_EMAIL, SITE_NAME } from "@/lib/site";
+import { CONTACT, SITE_NAME } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Terms",
@@ -48,8 +48,8 @@ export default function TermsPage() {
 
       <h2>Changes and contact</h2>
       <p>
-        If these terms change, we&rsquo;ll update the date above. Questions? Email{" "}
-        <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+        If these terms change, we&rsquo;ll update the date above. Questions? Contact{" "}
+        <a href={CONTACT.href}>{CONTACT.label}</a>.
       </p>
     </LegalPage>
   );

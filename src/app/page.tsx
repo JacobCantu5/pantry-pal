@@ -3,9 +3,8 @@ import { Footer } from "@/components/landing/Footer";
 import { GetStarted } from "@/components/landing/GetStarted";
 import { Header } from "@/components/landing/Header";
 import { Hero } from "@/components/landing/Hero";
-import { Testimonials } from "@/components/landing/Testimonials";
 
-// Serenity page pattern: Hero → Features → Testimonials → CTA → Contact
+// Serenity page pattern: Hero → Features → CTA → Contact
 export default function Home() {
   return (
     <>
@@ -13,7 +12,6 @@ export default function Home() {
       <main className="flex-1">
         <Hero />
         <Features />
-        <Testimonials />
         <GetStarted />
       </main>
       <Footer />

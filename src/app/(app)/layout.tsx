@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { Leaf, Settings } from "lucide-react";
 import { BottomNav } from "@/components/app/BottomNav";
+import { DemoBanner } from "@/components/app/DemoBanner";
 import { SignOutButton } from "@/components/app/SignOutButton";
 import { OfflineBanner } from "@/components/pwa/OfflineBanner";
 
@@ -12,6 +14,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <>
       <OfflineBanner />
+      <Suspense fallback={null}>
+        <DemoBanner />
+      </Suspense>
       <header className="mx-auto flex w-full max-w-3xl items-center justify-between gap-4 px-4 pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-6 print:hidden">
         <Link href="/pantry" className="flex items-center gap-2" aria-label="Pantry Pal — my kitchen">
           <span className="grid size-10 place-items-center rounded-2xl bg-mint shadow-soft">

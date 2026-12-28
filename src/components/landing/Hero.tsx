@@ -24,7 +24,7 @@ export function Hero() {
       <div className="relative mx-auto grid w-full max-w-6xl items-center gap-12 px-4 pt-8 pb-20 sm:px-6 lg:grid-cols-2 lg:pt-16 lg:pb-28">
         <div className="flex flex-col items-start gap-6">
           <span className="rounded-full bg-sunflower/60 px-4 py-1.5 text-sm font-medium text-ink">
-            Free to start · Works on any phone
+            Live demo · No sign-up needed
           </span>
           <h1 className="font-display text-5xl leading-[1.05] font-semibold tracking-tight text-balance sm:text-6xl lg:text-7xl">
             Know what&rsquo;s in your kitchen before it goes bad.

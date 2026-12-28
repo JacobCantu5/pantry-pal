@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { isDemo } from "@/lib/demo/server";
 import { createClient } from "@/lib/supabase/server";
 import { GeminiUnavailable, geminiEnabled, readReceiptWithGemini } from "@/lib/gemini";
 import { parseReceiptText, type ParsedReceipt, type ScanSource } from "@/lib/receipt";
@@ -49,6 +50,7 @@ export async function POST(request: NextRequest) {
     .map((m) => ({ mime: m[1], data: m[2] }));
   if (!images.length) return NextResponse.json<ReceiptResponse>({ ok: false, error: "Add a photo of your receipt." }, { status: 400 });
 
+  if (await isDemo()) return NextResponse.json<ReceiptResponse>({ ok: false, fallback: true, reason: "The demo skips the AI reader" });
   if (!geminiEnabled()) return NextResponse.json<ReceiptResponse>({ ok: false, fallback: true, reason: "AI reader not set up" });
   if (throttled(user.id)) return NextResponse.json<ReceiptResponse>({ ok: false, fallback: true, reason: "Lots of scans this hour" });
 

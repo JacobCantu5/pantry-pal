@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/landing/LegalPage";
-import { CONTACT_EMAIL, SITE_NAME } from "@/lib/site";
+import { CONTACT, SITE_NAME } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Privacy",
@@ -76,7 +76,7 @@ export default function PrivacyPage() {
           kitchen, lists, saved recipes and devices.
         </li>
         <li>
-          Questions, or want a copy of your data? Email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+          Questions, or want a copy of your data? Contact <a href={CONTACT.href}>{CONTACT.label}</a>.
         </li>
       </ul>
 

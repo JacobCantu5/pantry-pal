@@ -1,5 +1,7 @@
 // Recipe sourcing. Spoonacular (thousands of food sites) is the main source; TheMealDB is the
 // automatic fallback when no key is set or the free daily allowance has run out.
+import { demoRecipes } from "./demo/recipes";
+import { isDemo } from "./demo/server";
 import { ingredientNames, lookupMany, mealsByArea, mealsByIngredient, searchMeals } from "./mealdb";
 import { searchRecipes, spoonacularEnabled, toRecipe, type SearchParams, type SpRecipe } from "./spoonacular";
 import {
@@ -46,7 +48,8 @@ function kitchenTerms(items: UserItem[], max: number): string[] {
 }
 
 async function trySpoonacular<T>(fn: () => Promise<T>): Promise<T | null> {
-  if (!spoonacularEnabled()) return null;
+  // The demo is open to anyone, so it uses the free source and leaves the small daily allowance to real accounts.
+  if (!spoonacularEnabled() || (await isDemo())) return null;
   try {
     return await fn();
   } catch (e) {
@@ -111,6 +114,7 @@ async function domesticRecipes(exclude: Set<string>): Promise<Recipe[]> {
 }
 
 async function mealdbPool(items: UserItem[], includeKitchen: boolean): Promise<RecipeMatch[]> {
+  if (await isDemo()) return (await demoRecipes()).map((r) => matchToKitchen(r, items));
   const popular = await popularRecipes();
   const seen = new Set(popular.map((r) => r.id));
   const domestic = await domesticRecipes(seen);
@@ -193,6 +197,11 @@ export async function searchByIngredients(terms: string[], items: UserItem[]): P
     const results = sp.map(withHits).filter((r) => r.hits.length > 0);
     // Spoonacular understands loose names our matcher may miss; keep its results if ours filtered all out.
     return { results: (results.length ? results : sp.map((r) => ({ ...withHits(r), hits: wanted.slice(0, 1) }))).sort(byHits), unknown: [] };
+  }
+
+  if (await isDemo()) {
+    const results = (await demoRecipes()).map(withHits).filter((r) => r.hits.length > 0).sort(byHits);
+    if (results.length >= 6) return { results: results.slice(0, 30), unknown: [] };
   }
 
   // TheMealDB fallback

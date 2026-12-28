@@ -5,6 +5,8 @@ import Link from "next/link";
 import { Camera, Check, ChevronDown, ImagePlus, Loader2, Receipt, ScanLine, ShoppingCart, Smartphone, Sparkles, X } from "lucide-react";
 import { addFromReceipt, type ReviewedItem } from "@/app/(app)/pantry/scan/actions";
 import type { ReceiptResponse } from "@/app/api/receipt/route";
+import { useInDemo } from "@/lib/demo/browser";
+import { sampleReceiptText } from "@/lib/demo/seed";
 import { addDaysISO, daysUntil, LOCATIONS, todayISO, type Location } from "@/lib/pantry";
 import type { ParsedReceipt, ReceiptLine, ScanSource } from "@/lib/receipt";
 
@@ -69,6 +71,7 @@ export function ReceiptScanner() {
   const [rows, setRows] = useState<Row[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const demo = useInDemo();
   const cameraRef = useRef<HTMLInputElement>(null);
   const libraryRef = useRef<HTMLInputElement>(null);
 
@@ -129,6 +132,25 @@ export function ReceiptScanner() {
       toReview(data2.receipt, "device", data.reason);
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : "Couldn't read the receipt. Check your connection and try again.");
+      setStage({ name: "pick" });
+    }
+  }
+
+  /** Demo only: a sample receipt, read by the same backup parser as a real photo's text. */
+  async function readSample() {
+    setError(null);
+    setStage({ name: "reading", note: "Reading the sample receipt…" });
+    try {
+      const res = await fetch("/api/receipt", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: sampleReceiptText() }),
+      });
+      const data = (await res.json()) as ReceiptResponse;
+      if (!data.ok) throw new Error();
+      toReview(data.receipt, "device");
+    } catch {
+      setError("Couldn't load the sample. Check your connection and try again.");
       setStage({ name: "pick" });
     }
   }
@@ -230,7 +252,13 @@ export function ReceiptScanner() {
           </span>
         </div>
 
-        {source === "device" && (
+        {source === "device" && demo && !fallbackReason && (
+          <p className="rounded-2xl bg-sunflower/40 px-4 py-3 text-sm">
+            This is a sample receipt. The app cleaned up the store shorthand, guessed where each item goes and when it
+            expires, and set aside anything that isn&rsquo;t food.
+          </p>
+        )}
+        {source === "device" && !(demo && !fallbackReason) && (
           <p className="rounded-2xl bg-sunflower/40 px-4 py-3 text-sm">
             {fallbackReason ? `${fallbackReason}, so ` : ""}we used the backup reader on your device. It can misread
             store abbreviations, so check the names below.
@@ -374,6 +402,17 @@ export function ReceiptScanner() {
         </p>
       )}
 
+      {demo && photos.length === 0 && (
+        <button
+          type="button"
+          onClick={readSample}
+          className="inline-flex min-h-14 items-center justify-center gap-2 rounded-full bg-sunflower px-6 font-semibold text-ink shadow-soft transition hover:-translate-y-0.5"
+        >
+          <Receipt className="size-5" aria-hidden />
+          Try a sample receipt
+        </button>
+      )}
+
       {photos.length > 0 && (
         <button
           type="button"
@@ -412,7 +451,7 @@ function LineEditor({ row, onChange }: { row: Row; onChange: (p: Partial<Row>) =
         {row.price !== null && <span className="shrink-0 text-sm text-ink-soft">${row.price.toFixed(2)}</span>}
       </div>
       {row.selected && (
-        <div className="mt-2 grid grid-cols-[4.5rem_1fr_1fr] gap-2 pl-9 text-sm">
+        <div className="mt-2 grid grid-cols-[3.25rem_1fr_1.25fr] gap-2 sm:grid-cols-[4.5rem_1fr_1fr] sm:pl-9 text-sm">
           <label className="flex flex-col gap-0.5">
             <span className="text-xs text-ink-soft">Qty</span>
             <input

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Mail } from "lucide-react";
-import { CONTACT_EMAIL } from "@/lib/site";
+import { CONTACT } from "@/lib/site";
 
 export function Footer() {
   return (
@@ -21,7 +21,7 @@ export function Footer() {
             Terms
           </Link>
           <a
-            href={`mailto:${CONTACT_EMAIL}`}
+            href={CONTACT.href}
             className="inline-flex items-center gap-1.5 py-2 hover:underline"
           >
             <Mail className="size-4" aria-hidden />

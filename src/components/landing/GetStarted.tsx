@@ -13,7 +13,7 @@ export function GetStarted() {
             Your fridge, finally organized.
           </h2>
           <p className="max-w-md text-lg text-ink">
-            Set up in under a minute. Free to start, no card needed.
+            Open a kitchen that&rsquo;s already stocked and try it yourself. No sign-up needed.
           </p>
           <CtaButton className="bg-card" />
         </div>

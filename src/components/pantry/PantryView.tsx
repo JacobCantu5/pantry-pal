@@ -15,6 +15,7 @@ import {
   type Location,
   type ShelfDefault,
 } from "@/lib/pantry";
+import { useServerList } from "@/lib/use-server-list";
 import { ItemForm, type ItemDraft } from "./ItemForm";
 import { ItemRow } from "./ItemRow";
 import { QuickAdd } from "./QuickAdd";
@@ -31,7 +32,7 @@ export function PantryView({
   defaults: ShelfDefault[];
 }) {
   const supabase = useMemo(() => createClient(), []);
-  const [items, setItems] = useState<Item[]>(initialItems);
+  const [items, setItems] = useServerList<Item>(initialItems);
   const [tab, setTab] = useState<Tab>("all");
   const [sheet, setSheet] = useState<{ mode: "add" } | { mode: "edit"; item: Item } | null>(null);
   const [justAdded, setJustAdded] = useState<number | null>(null);
