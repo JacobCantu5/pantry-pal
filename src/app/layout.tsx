@@ -52,7 +52,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
       <head>
-        {/* Decides before first paint whether the installed-app intro plays (never on the website). */}
+        {/* Decides before first paint whether the intro plays (installed app, or the /demo link). */}
         <script dangerouslySetInnerHTML={{ __html: INTRO_BOOT_SCRIPT }} />
       </head>
       <body className="flex min-h-full flex-col">

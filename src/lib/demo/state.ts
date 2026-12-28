@@ -5,6 +5,8 @@
 export const DEMO_COOKIE = "pp-demo";
 export const DEMO_MAX_AGE = 60 * 60 * 24; // one day
 export const DEMO_USER_ID = "demo";
+/** Set by /demo so the next page plays the fridge intro once; the intro script clears it. */
+export const DEMO_INTRO_COOKIE = "pp-demo-intro";
 
 /** Cookies hold ~4 KB each; three of these stay well under request header limits. */
 const CHUNK = 3000;

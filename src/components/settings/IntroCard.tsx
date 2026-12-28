@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { CheckCircle2, CircleAlert, Play } from "lucide-react";
 import { introEnvironment, playIntro } from "@/components/pwa/FridgeIntro";
+import { useInDemo } from "@/lib/demo/browser";
 
 const noop = () => () => {};
 const snapshot = () => {
@@ -17,6 +18,7 @@ export function IntroCard() {
   const ready = env !== "--";
   const installed = env[0] === "1";
   const reduced = env[1] === "1";
+  const demo = useInDemo();
 
   return (
     <section className="rounded-blob bg-card p-6 shadow-soft" aria-labelledby="intro-heading">
@@ -24,12 +26,12 @@ export function IntroCard() {
         App intro
       </h2>
       <p className="mt-1 text-sm text-ink-soft">
-        The fridge fly-through plays each time you open the installed app.
+        The fridge fly-through plays each time you open {demo ? "the demo link or " : ""}the installed app.
       </p>
 
-      {ready && (
+      {ready && (!demo || reduced) && (
         <ul className="mt-4 flex flex-col gap-2 text-sm">
-          <li className="flex items-start gap-2">
+          <li className={demo ? "hidden" : "flex items-start gap-2"}>
             {installed ? (
               <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-ink" aria-hidden />
             ) : (

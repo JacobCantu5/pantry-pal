@@ -55,8 +55,8 @@ summary {
 }
 
 /* ---------------------------------------------------------------------------
-   Installed-app startup: fly-through into the fridge (see FridgeIntro.tsx).
-   Hidden unless the boot script added .pp-intro to <html> (installed app only).
+   Startup (installed app and /demo link): fly-through into the fridge (see FridgeIntro.tsx).
+   Hidden unless the boot script added .pp-intro to <html>.
    Timeline, 2.4s: pop in → door swings open + light → camera flies into the shelves → fade.
 --------------------------------------------------------------------------- */
 .pp-intro-overlay {

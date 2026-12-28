@@ -1,10 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { DEMO_INTRO_COOKIE } from "@/lib/demo/state";
 
 /**
  * Startup fly-through into a retro fridge.
- * - Installed app only (never the website), and only on signed-in app pages, so it plays
+ * - Opening the /demo link plays it once, in any browser (the route leaves a one-time cookie).
+ * - Otherwise installed app only (never the website), and only on signed-in app pages, so it plays
  *   right after sign-in and every time you open the app after that (never on the sign-in screen).
  * - Once per launch, plus again when you come back after RESUME_MS in the background
  *   (phones often keep the app paused instead of closing it).
@@ -24,7 +26,9 @@ var a=new RegExp('${APP_PAGES}').test(location.pathname);
 var p=/[?&]intro=preview/.test(location.search);
 var t=p&&location.search.match(/[?&]t=([0-9.]+)/);
 if(t){document.documentElement.classList.add('pp-intro-freeze');document.documentElement.style.setProperty('--pp-t','-'+t[1]+'s');}
-if(p||(s&&!r&&a&&!sessionStorage.getItem('pp-intro-played'))){document.documentElement.classList.add('pp-intro');}
+var d=a&&/(^|; )${DEMO_INTRO_COOKIE}=1/.test(document.cookie);
+if(d){document.cookie='${DEMO_INTRO_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax';}
+if(p||(!r&&a&&(d||(s&&!sessionStorage.getItem('pp-intro-played'))))){document.documentElement.classList.add('pp-intro');window.__ppIntroAt=performance.now();}
 }catch(e){}})();`;
 
 const DURATION_MS = 2400;
@@ -69,20 +73,39 @@ export function FridgeIntro() {
     document.documentElement.classList.remove("pp-intro");
   }, []);
 
-  const schedule = useCallback(() => {
-    timers.current.forEach(clearTimeout);
-    timers.current = [setTimeout(() => setPhase("leaving"), DURATION_MS - 380), setTimeout(finish, DURATION_MS)];
-  }, [finish]);
+  /** End the intro on time. `elapsed`: how much of the animation has already played. */
+  const schedule = useCallback(
+    (elapsed = 0) => {
+      const left = Math.max(DURATION_MS - elapsed, 380);
+      timers.current.forEach(clearTimeout);
+      timers.current = [setTimeout(() => setPhase("leaving"), left - 380), setTimeout(finish, left)];
+    },
+    [finish],
+  );
 
   useEffect(() => {
     const root = document.documentElement;
+    const play = () => {
+      root.classList.add("pp-intro");
+      setPhase("on");
+      setRun((r) => r + 1);
+      schedule();
+    };
+    // Opened in a background tab: hold the intro until someone is looking.
+    let waiting = false;
     if (root.classList.contains("pp-intro") && !root.classList.contains("pp-intro-freeze")) {
       try {
         sessionStorage.setItem("pp-intro-played", "1");
       } catch {
         /* ignore */
       }
-      schedule();
+      if (document.visibilityState === "hidden") {
+        waiting = true;
+      } else {
+        // The animation starts at first paint, which can be well before React loads on a slow connection.
+        const startedAt = (window as Window & { __ppIntroAt?: number }).__ppIntroAt;
+        schedule(startedAt === undefined ? 0 : performance.now() - startedAt);
+      }
     }
 
     // Reopened after a while in the background: play it again.
@@ -92,29 +115,23 @@ export function FridgeIntro() {
         hiddenAt = Date.now();
         return;
       }
-      if (hiddenAt && Date.now() - hiddenAt >= RESUME_MS && shouldReplay()) {
-        root.classList.add("pp-intro");
-        setPhase("on");
-        setRun((r) => r + 1);
-        schedule();
+      if (waiting) {
+        waiting = false;
+        play();
+        return;
       }
+      if (hiddenAt && Date.now() - hiddenAt >= RESUME_MS && shouldReplay()) play();
       hiddenAt = 0;
     };
     document.addEventListener("visibilitychange", onVisibility);
 
     // "Play intro" button in Settings.
-    const onPlay = () => {
-      root.classList.add("pp-intro");
-      setPhase("on");
-      setRun((r) => r + 1);
-      schedule();
-    };
-    window.addEventListener(PLAY_EVENT, onPlay);
+    window.addEventListener(PLAY_EVENT, play);
 
     const t = timers;
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
-      window.removeEventListener(PLAY_EVENT, onPlay);
+      window.removeEventListener(PLAY_EVENT, play);
       t.current.forEach(clearTimeout);
     };
   }, [schedule]);

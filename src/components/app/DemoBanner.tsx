@@ -14,7 +14,7 @@ export async function DemoBanner() {
           </span>
         </p>
         {/* A plain link, not next/link: prefetching this would reset the demo. */}
-        <a href="/demo" className="inline-flex min-h-11 shrink-0 items-center font-semibold underline underline-offset-4">
+        <a href="/demo?restart" className="inline-flex min-h-11 shrink-0 items-center font-semibold underline underline-offset-4">
           Start over
         </a>
       </div>

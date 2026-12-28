@@ -17,7 +17,7 @@
 - **Weekly grocery plan.** Pick a diet goal (high protein, low carb, vegetarian and more), a budget and household size. You get a list of versatile staples grouped by aisle, plus ideas for what they make, and it skips what you already own.
 - **Shopping list.** Syncs live across devices. Checking off an item can move it into your kitchen.
 - **Reminders.** A daily email and phone notification before food expires.
-- **Installable app.** Works offline for pages you've visited, plus a hand-drawn fridge fly-through intro in the installed app.
+- **Installable app.** Works offline for pages you've visited, plus a hand-drawn fridge fly-through intro in the installed app and the demo.
 - **No-login demo.** Each visitor gets their own sample kitchen, stored only in their browser. It never touches the database or the paid AI and recipe services, so it is safe to share publicly.
 - **Accounts.** Passwordless sign-in with a 6-digit email code or link (works inside the installed iPhone app). Your data is private to you, and you can delete your account at any time.
 
